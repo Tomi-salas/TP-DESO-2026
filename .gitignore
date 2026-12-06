@@ -3,7 +3,12 @@
 out/
 .vscode/
 api/target/
+api/output/
 frontend/node_modules/
 frontend/.next/
 .env
 material-catedra/
+_specs_md/
+.agent/
+.agents/
+/AGENTS.md

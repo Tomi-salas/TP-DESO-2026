@@ -1,0 +1,318 @@
+@startuml
+title CU025 - Evaluar a Candidatos
+
+actor Consultor
+
+boundary "PantallaPrincipal" as PP <<boundary>>
+boundary "PantallaBusqueda\nCandidato" as PBC <<boundary>>
+boundary "PantallaEvaluacion\nCandidato" as PEC <<boundary>>
+boundary "PantallaCandidatos\nAEvaluar" as PCAE <<boundary>>
+control "GestorDe\nEvaluaciones" as GE <<control>>
+control "GestorDe\nCandidatos" as GC <<control>>
+control "GestorDe\nPuestos" as GP <<control>>
+control "GestorDe\nFactores" as GF <<control>>
+control "GestorDe\nPreguntas" as GPre <<control>>
+control "GestorDe\nAuditoria" as GAud <<control>>
+database "ICandidatoDAO" as CDAO <<interface>>
+database "IPuestoDAO" as PDAO <<interface>>
+database "IFactorDAO" as FDAO <<interface>>
+database "IPreguntaDAO" as PrDAO <<interface>>
+database "IEvaluacionDAO" as EDAO <<interface>>
+database "ICuestionarioDAO" as CQDAO <<interface>>
+database "IConfiguracionDAO" as CfgDAO <<interface>>
+database "IUsuarioDAO" as UDAO <<interface>>
+database "IRegistroAuditoriaDAO" as AudDAO <<interface>>
+participant "Evaluacion" as Eval <<entity>>
+participant "Cuestionario" as CQ <<entity>>
+participant "RegistroAuditoria" as RA <<entity>>
+participant "Exportable" as Exp <<interface>>
+participant "AdaptadorExcel" as AE
+
+
+== Paso 1: El Consultor desea evaluar candidatos ==
+
+Consultor -> PP : escucharClickEvaluarCandidatos()
+activate PP
+PP -> PBC : inicializar()
+activate PBC
+PBC --> Consultor : presenta pantalla de busqueda de candidatos
+deactivate PP
+
+
+== Paso 2-3: Busqueda de candidatos ==
+
+Consultor -> PBC : escucharClickBuscar()
+PBC -> GE : buscarCandidatosParaEvaluar(nombre, apellido, nroCandidato)
+activate GE
+GE -> GC : buscarCandidatos(nombre, apellido, nroCandidato)
+activate GC
+GC -> CDAO : buscarPorFiltros(nombre, apellido, nroCandidato)
+activate CDAO
+CDAO --> GC : candidatos: Candidato[]
+deactivate CDAO
+GC --> GE : candidatos: Candidato[]
+deactivate GC
+GE --> PBC : candidatos: CandidatoDTO[]
+deactivate GE
+PBC --> Consultor : muestra grilla de resultados
+
+
+== Paso 4: Seleccion de candidatos ==
+
+Consultor -> PBC : escucharClickAgregar()
+
+alt 4.A - No se seleccionaron candidatos
+    PBC --> Consultor : MSG025_01 "No ha seleccionado ningun candidato.\nPara continuar, seleccione al menos uno."
+else Candidatos seleccionados
+    PBC --> Consultor : muestra candidatos en grilla "Candidatos a Evaluar"
+end
+
+
+== Paso 5: Quitar candidatos (opcional) ==
+
+opt El Consultor desea quitar candidatos
+    Consultor -> PBC : escucharClickQuitar()
+    PBC --> Consultor : actualiza grilla "Candidatos a Evaluar"
+end
+
+
+== Paso 6: Avanzar a pantalla de evaluacion ==
+
+Consultor -> PBC : escucharClickSiguiente()
+PBC -> GE : verificarCuestionariosActivos(candidatos: CandidatoDTO[])
+activate GE
+
+loop Por cada candidato a evaluar
+    GE -> CQDAO : buscarActivoPorCandidato(legajo)
+    activate CQDAO
+    CQDAO --> GE : cuestionario: Cuestionario
+    deactivate CQDAO
+end
+
+GE --> PBC : candidatosConCuestionarioActivo: CandidatoDTO[]
+deactivate GE
+
+break 6.A - Existen candidatos con cuestionario activo o en proceso
+    PBC --> Consultor : MSG025_02 "Existen uno o mas candidatos que tienen un\ncuestionario activo o en proceso. Para continuar,\nquitelos de la grilla candidatos a evaluar."
+end
+
+PBC -> PEC : inicializar(candidatos: CandidatoDTO[])
+activate PEC
+PEC -> GE : obtenerPuestos()
+activate GE
+GE -> GP : buscarPuestos("", "", "")
+activate GP
+GP -> PDAO : buscarPorFiltros("", "", "")
+activate PDAO
+PDAO --> GP : puestos: Puesto[]
+deactivate PDAO
+GP --> GE : puestos: Puesto[]
+deactivate GP
+GE --> PEC : puestos: PuestoDTO[]
+deactivate GE
+PEC --> Consultor : presenta pantalla de evaluacion\ncon desplegable de funciones cargado
+deactivate PBC
+
+
+== Paso 7-8: Seleccion de funcion ==
+
+Consultor -> PEC : escucharCambioFuncion()
+PEC -> GE : seleccionarPuesto(codigoPuesto)
+activate GE
+GE -> GP : buscarPuestoPorCodigo(codigoPuesto)
+activate GP
+GP -> PDAO : buscarPorCodigo(codigoPuesto)
+activate PDAO
+PDAO --> GP : puesto: Puesto
+deactivate PDAO
+GP --> GE : puesto: Puesto
+deactivate GP
+GE --> PEC : puesto: PuestoDTO
+deactivate GE
+PEC --> Consultor : muestra competencias de la funcion\ncon su puntaje minimo
+
+
+== Paso 9-11: Verificacion de competencias evaluables y generacion de claves ==
+
+Consultor -> PEC : escucharClickSiguiente()
+
+alt 10.A - No se selecciono ninguna funcion
+    PEC --> Consultor : MSG025_04 "No ha seleccionado ninguna funcion para evaluar.\nPara continuar, seleccione una."
+else Funcion seleccionada
+    PEC -> GE : verificarCompetenciasEvaluables(codigoPuesto)
+    activate GE
+    GE -> GP : buscarPuestoPorCodigo(codigoPuesto)
+    activate GP
+    GP -> PDAO : buscarPorCodigo(codigoPuesto)
+    activate PDAO
+    PDAO --> GP : puesto: Puesto
+    deactivate PDAO
+    GP --> GE : puesto: Puesto
+    deactivate GP
+
+    loop Por cada competencia del puesto
+        GE -> GF : buscarFactoresPorCompetencia(codigoCompetencia)
+        activate GF
+        GF -> FDAO : buscarPorCompetencia(codigoCompetencia)
+        activate FDAO
+        FDAO --> GF : factores: Factor[]
+        deactivate FDAO
+        GF --> GE : factores: Factor[]
+        deactivate GF
+
+        loop Por cada factor activo de la competencia,\nhasta encontrar uno con al menos 2 preguntas
+            GE -> GPre : buscarPreguntasPorFactor(codigoFactor)
+            activate GPre
+            GPre -> PrDAO : buscarPorFactor(codigoFactor)
+            activate PrDAO
+            PrDAO --> GPre : preguntas: Pregunta[]
+            deactivate PrDAO
+            GPre --> GE : preguntas: Pregunta[]
+            deactivate GPre
+        end
+    end
+
+    note right of GE
+        Una competencia es evaluable si tiene al menos
+        un factor activo con 2 o mas preguntas. Los factores
+        con menos de 2 preguntas no impiden evaluarla.
+    end note
+
+    GE --> PEC : competenciasNoEvaluables: CompetenciaDTO[]
+    deactivate GE
+
+    break 9.A - Alguna competencia no tiene ningun factor con al menos 2 preguntas
+        PEC --> Consultor : MSG025_03 "Las siguientes competencias no pueden\nser evaluadas: [lista de competencias]"
+        PEC --> Consultor : El CU finaliza y vuelve a la pantalla principal
+        deactivate PEC
+    end
+
+    PEC -> GE : generarClaves(candidatos: CandidatoDTO[])
+    activate GE
+    loop Por cada candidato
+        GE -> GC : obtenerCandidato(legajo)
+        activate GC
+        GC -> CDAO : buscarPorLegajo(legajo)
+        activate CDAO
+        CDAO --> GC : candidato: Candidato
+        deactivate CDAO
+        GC --> GE : candidato: Candidato
+        deactivate GC
+        loop Hasta obtener una clave que no se repita en la lista ni en la base
+            GE -> CQDAO : existsByClaveAcceso(clave)
+            activate CQDAO
+            CQDAO --> GE : existe: boolean
+            deactivate CQDAO
+        end
+    end
+    GE --> PEC : claves: ClavesCandidatoDTO[]
+    deactivate GE
+
+    PEC -> PCAE : inicializar(claves: ClavesCandidatoDTO[], puesto: PuestoDTO)
+    activate PCAE
+    PCAE --> Consultor : muestra lista de candidatos con sus claves de ingreso
+    deactivate PEC
+end
+
+
+== Paso 12: Finalizacion y generacion de evaluacion ==
+
+alt 12.A - El Consultor presiona Cancelar
+    Consultor -> PCAE : escucharClickCancelar()
+    PCAE --> Consultor : retorna a la pantalla principal\nsin generar la evaluacion
+    deactivate PCAE
+else El Consultor presiona Finalizar
+    Consultor -> PCAE : escucharClickFinalizar()
+    PCAE -> GE : generarEvaluacion(claves: ClavesCandidatoDTO[],\ncodigoPuesto, idUsuario)
+    activate GE
+
+    GE -> GP : buscarPuestoPorCodigo(codigoPuesto)
+    activate GP
+    GP -> PDAO : buscarPorCodigo(codigoPuesto)
+    activate PDAO
+    PDAO --> GP : puesto: Puesto
+    deactivate PDAO
+    GP --> GE : puesto: Puesto
+    deactivate GP
+
+    GE -> EDAO : buscarPorPuesto(codigoPuesto)
+    activate EDAO
+    EDAO --> GE : evaluacionesPrevias: Evaluacion[]
+    deactivate EDAO
+
+    GE -> CfgDAO : obtener()
+    activate CfgDAO
+    CfgDAO --> GE : configuracion: ConfiguracionSistema
+    deactivate CfgDAO
+
+    GE -> Eval ** : new Evaluacion(nroEvaluacion = previas + 1, puesto)
+
+    loop Por cada candidato con su clave
+        GE -> GC : obtenerCandidato(nroCandidato)
+        activate GC
+        GC -> CDAO : buscarPorLegajo(nroCandidato)
+        activate CDAO
+        CDAO --> GC : candidato: Candidato
+        deactivate CDAO
+        GC --> GE : candidato: Candidato
+        deactivate GC
+        GE -> CQ ** : new Cuestionario(claveAcceso, estado = ACTIVO,\ncandidato, evaluacion,\naccesosPermitidos, tiempoMaximoMinutos)
+    end
+
+    GE -> EDAO : guardar(evaluacion)
+    activate EDAO
+    EDAO --> GE : ok
+    deactivate EDAO
+
+    GE -> GAud : registrar(idUsuario, "ALTA", "Evaluacion", idEvaluacion)
+    activate GAud
+    GAud -> UDAO : buscarPorId(idUsuario)
+    activate UDAO
+    UDAO --> GAud : usuario: Usuario
+    deactivate UDAO
+    GAud -> RA ** : new RegistroAuditoria(usuario, accion,\nentidadAfectada, idEntidadAfectada)
+    GAud -> AudDAO : guardar(registro)
+    activate AudDAO
+    AudDAO --> GAud : ok
+    deactivate AudDAO
+    GAud --> GE : ok
+    deactivate GAud
+
+    GE --> PCAE : ok
+    deactivate GE
+
+
+    == Paso 13: Exportar lista de candidatos con claves ==
+
+    PCAE -> PCAE : mostrarPopUpExportar()
+    PCAE --> Consultor : MSG025_05 "Datos guardados correctamente.\n¿Desea exportar la lista de candidatos\ncon sus claves a un archivo Excel?"
+
+    alt 14.A - El Consultor NO desea exportar
+        Consultor -> PCAE : selecciona NO
+        PCAE --> Consultor : El CU finaliza
+    else El Consultor desea exportar
+        Consultor -> PCAE : selecciona SI
+        PCAE -> PCAE : seleccionarCarpetaDestino()
+
+        alt 16.A - El Consultor cancela la seleccion de carpeta
+            PCAE --> Consultor : cancela la exportacion\ny retorna al paso 14
+        else Carpeta seleccionada
+            PCAE -> GE : exportarListaCandidatosConClaves(claves, ruta)
+            activate GE
+            GE -> Exp : exportarListaCandidatos(datos: ClavesCandidatoDTO[], ruta)
+            activate Exp
+            Exp -> AE : exportarListaCandidatos(datos: ClavesCandidatoDTO[], ruta)
+            activate AE
+            AE --> Exp : ok
+            deactivate AE
+            Exp --> GE : ok
+            deactivate Exp
+            GE --> PCAE : ok
+            deactivate GE
+            PCAE --> Consultor : MSG025_06 "Su archivo aaaa-mm-dd-hh-mm-NombreFuncion.xls\nse ha guardado correctamente en la ruta: nombreRuta"
+        end
+    end
+    deactivate PCAE
+end
+
+@enduml

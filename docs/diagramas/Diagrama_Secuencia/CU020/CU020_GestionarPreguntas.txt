@@ -1,0 +1,132 @@
+@startuml
+title CU020 - Gestionar Preguntas
+
+actor Consultor
+
+boundary "PantallaPrincipal" as PP <<boundary>>
+boundary "PantallaBusqueda\nPregunta" as PBP <<boundary>>
+boundary "PantallaFormulario\nPregunta" as PFP <<boundary>>
+control "GestorDe\nPreguntas" as GPre <<control>>
+control "GestorDe\nCompetencias" as GComp <<control>>
+control "GestorDe\nFactores" as GFact <<control>>
+database "ICompetenciaDAO" as CompDAO <<interface>>
+database "IFactorDAO" as FactDAO <<interface>>
+database "IPreguntaDAO" as PreDAO <<interface>>
+
+
+== Paso 1: El Consultor desea gestionar preguntas ==
+
+Consultor -> PP : escucharClickPreguntas()
+activate PP
+PP -> PBP : inicializar()
+activate PBP
+deactivate PP
+
+== Paso 2: Carga de competencias en los filtros ==
+
+PBP -> GPre : obtenerCompetencias()
+activate GPre
+GPre -> GComp : buscarCompetencias("")
+activate GComp
+GComp -> CompDAO : buscarPorNombre("")
+activate CompDAO
+CompDAO --> GComp : competencias: Competencia[]
+deactivate CompDAO
+GComp --> GPre : competencias: Competencia[]
+deactivate GComp
+GPre --> PBP : competencias: CompetenciaDTO[]
+deactivate GPre
+PBP --> Consultor : presenta pantalla de busqueda en blanco\ncon el filtro de Competencia cargado
+
+opt El Consultor selecciona una Competencia
+    Consultor -> PBP : escucharCambioCompetencia()
+    PBP -> GPre : obtenerFactoresPorCompetencia(codigoCompetencia)
+    activate GPre
+    GPre -> GFact : buscarFactoresPorCompetencia(codigoCompetencia)
+    activate GFact
+    GFact -> FactDAO : buscarPorCompetencia(codigoCompetencia)
+    activate FactDAO
+    FactDAO --> GFact : factores: Factor[]
+    deactivate FactDAO
+    GFact --> GPre : factores: Factor[]
+    deactivate GFact
+    GPre --> PBP : factores: FactorDTO[]
+    deactivate GPre
+    PBP --> Consultor : carga el filtro de Factor\nde la Competencia seleccionada
+end
+
+
+== Paso 3: Busqueda de preguntas ==
+
+Consultor -> PBP : escucharClickBuscar()
+
+alt 3.A - El Consultor no ingreso ningun criterio de busqueda
+    PBP --> Consultor : MSG020_06 "Debe ingresar al menos un criterio de busqueda"
+else Hay al menos un criterio de busqueda
+    PBP -> GPre : buscarPreguntas(codigoCompetencia, codigoFactor, nombre)
+    activate GPre
+    GPre -> PreDAO : buscarPorFiltros(codigoCompetencia, codigoFactor, nombre)
+    activate PreDAO
+    PreDAO --> GPre : preguntas: Pregunta[]
+    deactivate PreDAO
+    GPre --> PBP : preguntas: PreguntaDTO[]
+    deactivate GPre
+    PBP --> Consultor : muestra grilla con resultados\n(Competencia, Factor, Pregunta)
+end
+
+
+== Paso 4-6: Acciones sobre las preguntas ==
+
+alt 4.A - El Consultor presiona Nuevo
+    Consultor -> PBP : escucharClickNuevo()
+    PBP -> PFP : inicializar(modo = ALTA, datos = null)
+    PFP --> Consultor : se invoca al CU021 - Dar de Alta Pregunta
+    PFP --> PBP : retorna al CU020
+
+    PBP -> GPre : buscarPreguntas(codigoCompetencia, codigoFactor, nombre)
+    activate GPre
+    GPre -> PreDAO : buscarPorFiltros(codigoCompetencia, codigoFactor, nombre)
+    activate PreDAO
+    PreDAO --> GPre : preguntas: Pregunta[]
+    deactivate PreDAO
+    GPre --> PBP : preguntas: PreguntaDTO[]
+    deactivate GPre
+    PBP --> Consultor : actualiza la grilla de resultados
+
+else 5.A - El Consultor selecciona una pregunta y presiona Modificar
+    Consultor -> PBP : escucharClickModificar()
+    PBP -> PFP : inicializar(modo = MODIFICACION, datos: PreguntaDTO)
+    PFP --> Consultor : se invoca al CU022 - Modificar Pregunta
+    PFP --> PBP : retorna al CU020
+
+    PBP -> GPre : buscarPreguntas(codigoCompetencia, codigoFactor, nombre)
+    activate GPre
+    GPre -> PreDAO : buscarPorFiltros(codigoCompetencia, codigoFactor, nombre)
+    activate PreDAO
+    PreDAO --> GPre : preguntas: Pregunta[]
+    deactivate PreDAO
+    GPre --> PBP : preguntas: PreguntaDTO[]
+    deactivate GPre
+    PBP --> Consultor : actualiza la grilla de resultados
+
+else 5.B - El Consultor selecciona una pregunta y presiona Eliminar
+    Consultor -> PBP : escucharClickEliminar()
+    PBP --> Consultor : se invoca al CU023 - Dar de Baja Pregunta
+    PBP -> GPre : buscarPreguntas(codigoCompetencia, codigoFactor, nombre)
+    activate GPre
+    GPre -> PreDAO : buscarPorFiltros(codigoCompetencia, codigoFactor, nombre)
+    activate PreDAO
+    PreDAO --> GPre : preguntas: Pregunta[]
+    deactivate PreDAO
+    GPre --> PBP : preguntas: PreguntaDTO[]
+    deactivate GPre
+    PBP --> Consultor : actualiza la grilla de resultados
+
+else 6.A - El Consultor presiona Salir
+    Consultor -> PBP : escucharClickSalir()
+    PBP --> Consultor : retorna a la pantalla principal
+end
+
+deactivate PBP
+
+@enduml

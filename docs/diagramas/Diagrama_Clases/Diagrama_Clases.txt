@@ -1,0 +1,1693 @@
+@startuml
+
+
+' Fronteras
+
+
+package "Capa Boundaries" {
+
+    package "Autenticacion" {
+        class PantallaAutenticaciónUsuario <<boundary>> {
+            - btnIngresarUsuarioConsultor : Button
+            - btnRealizarCuestionario : Button
+            - modoDeLogueo : TipoDeLogueo
+            - drpTipoDocumento : DropDown
+            - txtNroDocumento : TextField
+            - txtClaveAcceso : PasswordField
+            - txtNombreUsuario : TextField
+            - txtContrasenia : PasswordField
+            - btnIngresar : Button
+            - btnCancelar : Button
+            --
+            + inicializarFormularioLogin(modo: TipoDeLogueo) : void
+            + escucharClickIngresarUsuarioConsultor() : void
+            + escucharClickRealizarCuestionario() : void
+            + escucharClickIngresar() : void
+            + escucharClickCancelar() : void
+            + mostrarPopUpMensajeError(error: String) : void
+        }
+
+        class PantallaPrincipal <<boundary>> {
+            - btnSalir : Button
+            - btnPuestos : Button
+            - btnCompetencias : Button
+            - btnFactores : Button
+            - btnPreguntas : Button
+            - btnOpcionesDeRespuestas : Button
+            - btnEvaluarCandidatos : Button
+            - btnReporteComparativo : Button
+            - btnOrdenDeMeritos : Button
+            - btnImportarCandidatos : Button
+            --
+            + escucharClickSalir() : void
+            + escucharClickPuestos() : void
+            + escucharClickCompetencias() : void
+            + escucharClickFactores() : void
+            + escucharClickPreguntas() : void
+            + escucharClickOpcionesDeRespuestas() : void
+            + escucharClickEvaluarCandidatos() : void
+            + escucharClickReporteComparativo() : void
+            + escucharClickOrdenDeMeritos() : void
+            + escucharClickImportarCandidatos() : void
+        }
+    }
+
+    package "Gestion de Puestos" {
+        class PantallaBusquedaPuesto <<boundary>> {
+            - txtCodigo : TextField
+            - txtNombrePuesto : TextField
+            - drpEmpresa : DropDown
+            - tblPuesto : Table
+            - btnBuscar : Button
+            - btnNuevo : Button
+            - btnModificar : Button
+            - btnEliminar : Button
+            - btnSalir : Button
+            --
+            + escucharClickBuscar() : void
+            + escucharClickNuevo() : void
+            + escucharClickModificar() : void
+            + escucharClickSalir() : void
+            + escucharClickEliminar() : void
+            + mostrarPopUpConfirmacion(nombrePuesto: String) : Boolean
+        }
+
+        class PantallaFormularioPuesto <<boundary>> {
+            - txtCodigo : TextField
+            - txtNombrePuesto : TextField
+            - txtDescripcion : TextArea
+            - drpEmpresa : DropDown
+            - drpCompetencia : DropDown
+            - txtPuntajeMinimo : TextField
+            - tblCompetencia : Table
+            - btnAgregarCompetencia : Button
+            - btnSacarCompetencia : Button
+            - btnAceptar : Button
+            - btnCancelar : Button
+            - modoActivo : TipoModoFormulario
+            --
+            + inicializar(modo: TipoModoFormulario, datos: PuestoDTO) : void
+            + escucharClickAceptar() : void
+            + escucharClickCancelar() : void
+            + escucharClickAgregarCompetencia() : void
+            + escucharClickSacarCompetencia() : void
+            + mostrarPopUpCargarOtroPuesto(nombre: String) : Boolean
+        }
+    }
+
+    package "Gestion de Competencias" {
+        class PantallaBusquedaCompetencia <<boundary>> {
+            - txtNombreCompetencia : TextField
+            - tblCompetencia : Table
+            - btnBuscar : Button
+            - btnNuevo : Button
+            - btnEliminar : Button
+            - btnModificar : Button
+            - btnSalir : Button
+            --
+            + escucharClickBuscar() : void
+            + escucharClickNuevo() : void
+            + escucharClickEliminar() : void
+            + escucharClickModificar() : void
+            + escucharClickSalir() : void
+            + mostrarPopUpConfirmacion(nombreCompetencia: String) : Boolean
+        }
+
+        class PantallaFormularioCompetencia <<boundary>> {
+            - txtCodigo : TextField
+            - txtNombreCompetencia : TextField
+            - txtDescripcion : TextArea
+            - drpTipo : DropDown
+            - modoActivo : TipoModoFormulario
+            - btnAceptar : Button
+            - btnCancelar : Button
+            --
+            + inicializar(modo: TipoModoFormulario, datos: CompetenciaDTO) : void
+            + escucharClickAceptar() : void
+            + escucharClickCancelar() : void
+            + mostrarPopUpCargarOtraCompetencia(nombre: String) : Boolean
+        }
+    }
+
+    package "Gestion de Factores" {
+        class PantallaBusquedaFactor <<boundary>> {
+            - drpNombreCompetencia : DropDown
+            - drpNombreFactor : DropDown
+            - tblFactor : Table
+            - btnBuscar : Button
+            - btnNuevo : Button
+            - btnEliminar : Button
+            - btnModificar : Button
+            - btnSalir : Button
+            --
+            + escucharCambioCompetencia() : void
+            + escucharClickBuscar() : void
+            + escucharClickNuevo() : void
+            + escucharClickEliminar() : void
+            + escucharClickModificar() : void
+            + escucharClickSalir() : void
+            + mostrarPopUpConfirmacion(factor: FactorDTO) : Boolean
+        }
+
+        class PantallaFormularioFactor <<boundary>> {
+            - txtCodigo : TextField
+            - txtNombreFactor : TextField
+            - txtDescripcion : TextArea
+            - drpCompetencia : DropDown
+            - drpNroOrden : DropDown
+            - modoActivo : TipoModoFormulario
+            - btnAceptar : Button
+            - btnCancelar : Button
+            --
+            + inicializar(modo: TipoModoFormulario, datos: FactorDTO) : void
+            + escucharCambioCompetencia() : void
+            + escucharClickAceptar() : void
+            + escucharClickCancelar() : void
+            + mostrarPopUpCargarOtroFactor(nombre: String) : Boolean
+        }
+    }
+
+    package "Gestion de Preguntas" {
+        class PantallaBusquedaPregunta <<boundary>> {
+            - drpCompetencia : DropDown
+            - drpFactor : DropDown
+            - txtNombrePregunta : TextField
+            - tblPreguntas : Table
+            - btnBuscar : Button
+            - btnNuevo : Button
+            - btnEliminar : Button
+            - btnModificar : Button
+            - btnSalir : Button
+            --
+            + inicializar(): void
+            + escucharCambioCompetencia(): void
+            + escucharClickBuscar() : void
+            + escucharClickNuevo() : void
+            + escucharClickEliminar() : void
+            + escucharClickModificar() : void
+            + escucharClickSalir() : void
+        }
+
+        class PantallaFormularioPregunta <<boundary>> {
+            - drpCompetencia : DropDown
+            - drpFactor : DropDown
+            - txtNombrePregunta : TextField
+            - txtPregunta : TextArea
+            - txtDescripcion : TextArea
+            - drpOpcionRespuesta : DropDown
+            - tblOpciones : Table
+            - modoActivo : TipoModoFormulario
+            - preguntaEnEdicion : PreguntaDTO
+            - btnAceptar : Button
+            - btnCancelar : Button
+            - btnGenerarConIA : Button
+            --
+            + inicializar(modo: TipoModoFormulario, datos: PreguntaDTO) : void
+            - inicializarModificacion(datos: PreguntaDTO) : void
+            + escucharCambioCompetencia(): void
+            + escucharCambioOpcionRespuesta(): void
+            + escucharClickGenerarConIA() : void
+            + escucharClickAceptar() : void
+            + escucharClickCancelar() : void
+            + mostrarPopUpCargarOtraPregunta(nombrePregunta: String) : Boolean
+        }
+
+        class PantallaGeneracionIA <<boundary>> {
+            - drpCompetencia : DropDown
+            - drpFactor : DropDown
+            - btnCancelar : Button
+            - btnGenerarPregunta : Button
+            --
+            + inicializar(): void
+            + escucharClickCancelar() : void
+            + escucharClickGenerarPregunta() : void
+        }
+
+
+    }
+
+    package "Gestion de Opciones" {
+        class PantallaBusquedaRespuesta <<boundary>> {
+            - drpNombreOpcionRespuesta : DropDown
+            - tblOpcionRespuesta : Table
+            - btnBuscar : Button
+            - btnNuevo : Button
+            - btnEliminar : Button
+            - btnModificar : Button
+            - btnSalir : Button
+            --
+            + escucharClickBuscar() : void
+            + escucharClickNuevo() : void
+            + escucharClickEliminar() : void
+            + escucharClickModificar() : void
+            + escucharClickSalir() : void
+            + mostrarPopUpConfirmacion(nombre: String) : Boolean
+        }
+
+        class PantallaFormularioRespuesta <<boundary>> {
+            - txtNombre : TextField
+            - txtDescripcion : TextArea
+            - txtNuevoItem : TextField
+            - tblOpciones : Table
+            - btnAgregarItem : Button
+            - btnQuitarItem : Button
+            - btnSubirItem : Button
+            - btnBajarItem : Button
+            - modoActivo : TipoModoFormulario
+            - btnAceptar : Button
+            - btnCancelar : Button
+            --
+            + inicializar(modo: TipoModoFormulario, datos: OpcionDeRespuestaDTO) : void
+            + escucharClickAgregarItem() : void
+            + escucharClickQuitarItem() : void
+            + escucharClickSubirItem() : void
+            + escucharClickBajarItem() : void
+            + escucharClickAceptar() : void
+            + escucharClickCancelar() : void
+            + mostrarPopUpCargarOtraOpcionRespuesta(nombre: String) : Boolean
+        }
+    }
+
+    package "Evaluacion de Candidatos" {
+        class PantallaBusquedaCandidato <<boundary>> {
+            - txtNombre : TextField
+            - txtApellido : TextField
+            - txtNroCandidato : TextField
+            - tblResultados : Table
+            - tblAEvaluar : Table
+            - btnBuscar : Button
+            - btnAgregar : Button
+            - btnQuitar : Button
+            - btnVolver : Button
+            - btnSiguiente : Button
+            --
+            + inicializar() : void
+            + escucharClickBuscar() : void
+            + escucharClickAgregar() : void
+            + escucharClickQuitar() : void
+            + escucharClickVolver() : void
+            + escucharClickSiguiente() : void
+        }
+
+        class PantallaEvaluacionCandidato <<boundary>> {
+            - drpFuncion : DropDown
+            - tblCompetencias : Table
+            - btnCancelar : Button
+            - btnSiguiente : Button
+            --
+            + inicializar(candidatos: CandidatoDTO[]): void
+            + escucharCambioFuncion(): void
+            + escucharClickSiguiente() : void
+            + escucharClickCancelar() : void
+        }
+
+        class PantallaCandidatosAEvaluar <<boundary>> {
+            - lblPuesto : Label
+            - lblEmpresa : Label
+            - tblCandidatosClaves : Table
+            - btnFinalizar : Button
+            - btnCancelar : Button
+            --
+            + inicializar(puesto: PuestoDTO, claves: ClavesCandidatoDTO[]): void
+            + escucharClickCancelar() : void
+            + escucharClickFinalizar() : void
+            - mostrarPopUpExportar() : Boolean
+            - seleccionarCarpetaDestino(): File
+            - exportar() : void
+        }
+    }
+
+    package "Importacion de Candidatos" {
+        class PantallaImportarCandidatos <<boundary>> {
+            - txtRutaArchivo : TextField
+            - btnExaminar : Button
+            - btnImportar : Button
+            - btnCancelar : Button
+            - barraProgreso : ProgressBar
+            --
+            + escucharClickExaminar() : void
+            + escucharClickImportar() : void
+            + escucharClickCancelar() : void
+            - mostrarResultado(resultado: ResultadoImportacionDTO) : void
+        }
+    }
+
+    package "Cuestionario" {
+        class PantallaCuestionarioInstrucciones <<boundary>> {
+            - lblMensajeInstruccion : Label
+            - lblTextoInstrucciones : Label
+            - btnAceptar : Button
+            - btnCancelar : Button
+            --
+            + inicializar(legajo: Int): void
+            + escucharClickAceptar() : void
+            + escucharClickCancelar() : void
+        }
+
+        class PantallaCuestionario <<boundary>> {
+            - lblTiempoRestante : Label
+            - lblTituloBloque : Label
+            - progressBarBloques : ProgressBar
+            - contenedorPreguntas : Panel
+            - btnSiguiente : Button
+            - reloj : Timeline
+            --
+            + inicializar(datosBloque: BloqueCuestionarioDTO) : void
+            + escucharClickSiguiente() : void
+            - actualizarReloj() : void
+            - capturarRespuestasUsuario() : RespuestaCandidatoDTO[]
+            - forzarCierrePorTiempoExpirado() : void
+            - mostrarPopUpFinalizacionCuestionario() : void
+        }
+
+        class PantallaCuestionarioFinalizado <<boundary>> {
+            - btnAceptar : Button
+            --
+            + escucharClickAceptar() : void
+        }
+
+        
+    }
+
+    package "Reportes" {
+        class PantallaBusquedaFunciones <<boundary>> {
+            - txtNombreFuncion : TextField
+            - txtNombreEmpresa : TextField
+            - tblFunciones : Table
+            - lblFuncionSeleccionada : Label
+            - tblCandidatosAEvaluar : Table
+            - btnBuscar : Button
+            - btnBuscarCandidatos : Button
+            - btnComparar : Button
+            - btnCancelar : Button
+            --
+            + escucharClickBuscar() : void
+            + escucharClickBuscarCandidatos() : void
+            + escucharClickComparar() : void
+            + escucharClickCancelar() : void
+        }
+
+        class PantallaReporteDeCandidato <<boundary>> {
+            - lblEmitido : Label
+            - lblEmitidoPor : Label
+            - lblFuncion : Label
+            - lblEmpresa : Label
+            - lblNombreCandidato : Label
+            - lblDniCandidato : Label
+            - lblResultado : Label
+            - tblComparativa : Table
+            - grfComparativo : BarChart
+            - btnImprimir : Button
+            - btnCancelar : Button
+            --
+            + inicializar(datosReporte: ReporteComparativoDTO) : void
+            + escucharClickImprimir() : void
+            + escucharClickCancelar() : void
+            - renderizarTablaComparativa(datos: ReporteComparativoDTO) : void
+        }
+
+        class PantallaOrdenDeMerito <<boundary>> {
+            - txtCodigo : TextField
+            - txtNombrePuesto : TextField
+            - txtEmpresa : TextField
+            - tblPuestos : Table
+            - btnBuscar : Button
+            - btnEmitirOrdenDeMeritos : Button
+            - btnCancelar : Button
+            --
+            + escucharClickBuscar() : void
+            + escucharClickEmitirOrdenDeMeritos() : void
+            + escucharClickCancelar() : void
+        }
+
+        class PantallaSeleccionEvaluaciones <<boundary>> {
+            - lblPuestoSeleccionado : Label
+            - chkTodos : CheckBox
+            - containerEvaluaciones : Panel
+            - btnAceptar : Button
+            - btnCancelar : Button
+            --
+            + inicializar(puesto: PuestoOrdenMeritoDTO, evaluaciones : EvaluacionDTO[]) : void
+            + escucharClickTodas() : void
+            + escucharClickAceptar() : void
+            + escucharClickCancelar() : void
+        }
+
+        class PantallaEmitirOrdenDeMerito <<boundary>> {
+            - lblPuesto : Label
+            - lblEmpresa : Label
+            - lblFechaEmision : Label
+            - lblEmitidoPor : Label
+            - lstEvaluaciones : List
+            - tblAprobados : Table
+            - tblNoAprobados : Table
+            - tblResto : Table
+            - btnImprimir : Button
+            - btnCancelar : Button
+            --
+            + inicializar(datosOrden: OrdenDeMeritoDTO) : void
+            + renderizarTablaRanking() : void
+            + escucharClickImprimir() : void
+            + escucharClickCancelar() : void
+        }
+    }
+
+    package "Soporte" {
+        class NavegadorPantallas <<boundary>> {
+            + abrirEnMismaVentana(fxml: String, titulo: String, origen: Node) : void
+            + abrirEnNuevaVentana(fxml: String, titulo: String, origen: Node) : void
+            + abrirModal(fxml: String, titulo: String, origen: Node, inicializador: Consumer) : void
+            + abrirDialogo(fxml: String, titulo: String, origen: Node, inicializador: Consumer) : void
+        }
+
+        class ReglasDeEntrada <<boundary>> {
+            + aplicar(escena: Scene) : void
+            + aplicarMayusculas(nodo: Node) : void
+            + mayusculasConLimite(campo: TextField, maximo: Int) : void
+            + limitarLongitud(campo: TextField, maximo: Int) : void
+        }
+
+        class SesionActual {
+            - usuarioLogueado : UsuarioDTO
+            - candidatoLogueado : CandidatoDTO
+            --
+            + getInicialesUsuario() : String
+            + cerrarSesion() : void
+        }
+
+    }
+}
+
+
+
+' Gestores
+
+package "Capa de Control (Gestores)" {
+
+    package "Autenticacion" {
+        class GestorDeAutenticacion <<control>> {
+            + autenticarConsultor(usuario: String, contrasenia: String): UsuarioDTO
+            + autenticarCandidato(tipoDoc: String, nroDoc: String, clave: String): CandidatoDTO
+        }
+
+        class GestorLDAP <<control>> {
+            + validarCredenciales(usuario: String, contrasenia: String): Boolean
+        }
+    }
+
+    package "Datos Basicos" {
+        class GestorDePuestos <<control>> {
+            + buscarPuestoPorCodigo(codigoPuesto: Int): Puesto
+            + buscarPuestos(codigo: String, nombre: String, empresa: String): Puesto[]
+            + buscarPuestosActivos(codigo: String, nombre: String, empresa: String): PuestoDTO[]
+            + obtenerEmpresas(): String[]
+            + obtenerCompetencias(): CompetenciaDTO[]
+            + altaPuesto(codigo: Int, nombre: String, descripcion: String, empresa: String, caracteristicas: PuestoCompetenciaDTO[], idUsuario: Int): ResultadoABM
+            + modificarPuesto(codigo: Int, nombre: String, descripcion: String, empresa: String, caracteristicas: PuestoCompetenciaDTO[], idUsuario: Int): ResultadoABM
+            + bajaPuesto(codigo: Int, idUsuario: Int): ResultadoABM
+        }
+
+        class GestorDeCompetencias <<control>> {
+            + buscarCompetencias(nombre: String): Competencia[]
+            + buscarCompetenciasActivas(nombre: String): CompetenciaDTO[]
+            + obtenerCompetencia(codigo: Int): Competencia
+            + altaCompetencia(codigo: Int, nombre: String, descripcion: String, tipo: TipoCompetencia, idUsuario: Int): ResultadoABM
+            + modificarCompetencia(codigo: Int, nombre: String, descripcion: String, tipo: TipoCompetencia, idUsuario: Int): ResultadoABM
+            + bajaCompetencia(codigo: Int, idUsuario: Int): ResultadoABM
+        }
+
+        class GestorDeFactores <<control>> {
+            + obtenerFactor(codigoFactor: Int): Factor
+            + buscarFactoresPorCompetencia(codigoCompetencia: Int): Factor[]
+            + buscarFactores(nombreCompetencia: String, nombreFactor: String): Factor[]
+            + buscarFactoresActivos(codigoCompetencia: Int, codigoFactor: Int): FactorDTO[]
+            + obtenerCompetencias(): CompetenciaDTO[]
+            + obtenerOrdenesPosibles(codigoCompetencia: Int, esAlta: boolean): Int[]
+            + altaFactor(codigo: Int, nombre: String, descripcion: String, codigoCompetencia: Int, nroOrden: Int, idUsuario: Int): ResultadoABM
+            + modificarFactor(codigo: Int, nombre: String, descripcion: String, nroOrden: Int, idUsuario: Int): ResultadoABM
+            + bajaFactor(codigo: Int, idUsuario: Int): ResultadoABM
+            - renumerar(ordenados: Factor[]): void
+        }
+
+        class GestorDePreguntas <<control>> {
+            + buscarPreguntas(codigoCompetencia: Int, codigoFactor: Int, nombre: String): PreguntaDTO[]
+            + buscarPreguntasPorFactor(codigoFactor: Int): Pregunta[] 
+            + altaPregunta(nombre: String, pregunta: String, descripcion: String, codigoFactor: Int, idOpcionDeRespuesta: Int, opciones: OpcionDTO[], idUsuario: Int): ResultadoAltaPregunta
+            + modificarPregunta(idPregunta: Int, nombre: String, pregunta: String, descripcion: String, idOpcionDeRespuesta: Int, opciones: OpcionDTO[], idUsuario: Int): ResultadoAltaPregunta
+            + bajaPregunta(idPregunta: Int, idUsuario: Int): void
+
+            + obtenerCompetencias(): CompetenciaDTO[]
+            + obtenerFactoresPorCompetencia(codigoCompetencia: Int): FactorDTO[]
+            + obtenerOpcionesDeRespuesta(): OpcionDeRespuestaDTO[]
+            - validarPonderaciones(opciones: OpcionDTO[]): boolean
+
+        }
+
+        class GestorOpcionesDeRespuestas <<control>> {
+            + buscarOpciones(nombre: String): OpcionDeRespuesta[]
+            + buscarOpcionesActivas(nombre: String): OpcionDeRespuestaDTO[]
+            + obtenerOpcionDeRespuesta(idOpcionDeRespuesta: Int): OpcionDeRespuesta
+            + altaOpcion(nombre: String, descripcion: String, items: ItemOpcionDTO[], idUsuario: Int): ResultadoABM
+            + modificarOpcion(idOpcionDeRespuesta: Int, descripcion: String, items: ItemOpcionDTO[], idUsuario: Int): ResultadoABM
+            + bajaOpcion(idOpcionDeRespuesta: Int, idUsuario: Int): ResultadoABM
+            - validarItems(items: ItemOpcionDTO[]): void
+        }
+
+        class GestorIA <<control>> {
+            + obtenerPregunta(codigoCompetencia: Int, codigoFactor: Int): Pregunta
+        }
+
+    }
+
+    package "Candidatos y Evaluaciones" {
+        class GestorDeCandidatos <<control>> {
+            + obtenerCandidato(legajo: Int): Candidato
+            + buscarCandidatos(nombre: String, apellido: String, nroCandidato: String): Candidato[]
+            + importarCandidatos(rutaArchivo: String, idUsuario: Int, progreso: DoubleConsumer): ResultadoImportacionDTO
+            - importarFila(fila: FilaCandidato, idUsuario: Int, resultado: ResultadoImportacionDTO): void
+            - leerLineas(rutaArchivo: String): String[]
+            + exportarResultados(idPuesto: Int, fechaDesde: Date, fechaHasta: Date, empresa: String): ResultadoEvaluacionDTO[]
+        }
+
+        class GestorDeEvaluaciones <<control>> {
+            + buscarCandidatosParaEvaluar(nombre: String, apellido: String, nroCandidato: String): CandidatoDTO[]
+            + verificarCuestionariosActivos(candidatos: CandidatoDTO[]): CandidatoDTO[]
+            + seleccionarPuesto(codigoPuesto: Int): PuestoDTO
+
+            ' retorna las NO evaluables
+            + verificarCompetenciasEvaluables(codigoPuesto: Int): CompetenciaDTO[]
+            + obtenerPuestos(): PuestoDTO[]
+
+            ' no persiste
+            + generarClaves(candidatos: CandidatoDTO[]): ClavesCandidatoDTO[]
+            + generarEvaluacion(claves: ClavesCandidatoDTO[], codigoPuesto: Int, idUsuario: Int): void
+            + exportarListaCandidatosConClaves(datos: ClavesCandidatoDTO[], ruta: String): void
+        }
+
+        class GestorDeCuestionario <<control>> {
+            + obtenerCuestionarioActivo(legajo: Int): CuestionarioDTO
+            + iniciarCuestionario(idCuestionario: Int): BloqueCuestionarioDTO
+            + guardarRespuestasBloque(idCuestionario: Int, nroBloque: Int, respuestas: RespuestaCandidatoDTO[]): ResultadoGuardadoBloqueDTO
+            + finalizarCuestionario(idCuestionario: Int): void
+            - verificarLimiteTiempo(cuestionario: Cuestionario): boolean
+            - verificarLimiteTiempoActivo(cuestionario: Cuestionario, configuracion: ConfiguracionSistema): boolean
+            - actualizarEstado(cuestionario: Cuestionario, nuevoEstado: EstadoCuestionario): void
+            - armarBloques(cuestionario: Cuestionario): void
+            - obtenerPrimerBloquePendiente(cuestionario: Cuestionario): BloqueCuestionario
+            - calcularPuntajes(cuestionario: Cuestionario): void
+        }
+
+        class GestorDeFinalizacionCuestionarios <<control>> {
+            + finalizarCuestionariosVencidos(): ResultadoFinalizacion
+            + registrarEjecucion(accion: String, detalle: String): void
+        }
+
+        class PlanificadorDeProcesos <<control>> {
+            + ejecutarFinalizarCuestionarios(): void
+        }
+
+    }
+
+    package "Reportes" {
+        class GestorDeReporte <<control>> {
+            + buscarFuncionesConCandidatosEvaluados(nombre: String, empresa: String): FuncionEvaluadaDTO[]
+            + obtenerCandidatosEvaluados(codigoPuesto: Int): CandidatoEvaluadoDTO[]
+            + generarReporteComparativo(idCuestionario: Int, idUsuario: Int): ReporteComparativoDTO
+            + imprimirReporteComparativo(reporte: ReporteComparativoDTO): void
+            - cuestionariosCompletos(codigoPuesto: Int): Cuestionario[]
+        }
+
+        class GestorDeOrdenDeMerito <<control>> {
+            + buscarPuestosParaOrdenMerito(codigo: String, nombre: String, empresa: String): PuestoOrdenMeritoDTO[]
+            + seleccionarEvaluaciones(codigoPuesto: Int): EvaluacionDTO[]
+            + generarOrdenDeMerito(codigoPuesto: Int, evaluaciones: EvaluacionDTO[]): OrdenDeMeritoDTO
+            + imprimirOrdenDeMerito(orden: OrdenDeMeritoDTO): void
+            - calcularPuntajeFinal(cuestionario: Cuestionario, puesto: Puesto, cumpleTodas: boolean[]): Double
+            - maximoPosiblePorCompetencia(idCuestionario: Int): Map
+        }
+    }
+
+    package "Auditoria" {
+        class GestorDeAuditoria <<control>> {
+            + registrar(idUsuario: Int, accion: String, entidad: String, idEntidad: Int): void
+        }
+    }
+}
+
+
+
+' DAO
+
+package "Capa de DAO" {
+    
+    
+    package "Interfaces"{
+        package "Datos Basicos" {
+        interface IPuestoDAO <<interface>> {
+            + guardar(puesto: Puesto): void
+            + modificar(puesto: Puesto): void
+            + eliminar(codigo: Int): void
+            + buscarPorCodigo(codigo: Int): Puesto
+            + buscarPorFiltros(codigo: String, nombre: String, empresa: String): Puesto[]
+            + buscarEmpresasActivas(): String[]
+            + existeNombreActivoEnEmpresa(nombre: String, empresa: String, codigoAExcluir: Int): boolean
+            + contarEvaluaciones(codigo: Int): Long
+            + contarCuestionarios(codigo: Int): Long
+            + contarCuestionariosPendientes(codigo: Int): Long
+        }
+
+        interface ICompetenciaDAO <<interface>> {
+            + guardar(competencia: Competencia): void
+            + modificar(competencia: Competencia): void
+            + eliminar(codigo: Int): void
+            + buscarPorCodigo(codigo: Int): Competencia
+            + buscarPorNombre(nombre: String): Competencia[]
+            + existeNombreActivo(nombre: String, codigoAExcluir: Int): boolean
+            + contarPuestosActivosQueLaRequieren(codigo: Int): Long
+            + contarFactoresActivos(codigo: Int): Long
+        }
+
+        interface IFactorDAO <<interface>> {
+            + buscarPorCodigo(codigo: Int): Factor
+            + guardar(factor: Factor): void
+            + modificar(factor: Factor): void
+            + eliminar(codigo: Int): void
+            + buscarPorFiltros(nombreCompetencia: String, nombreFactor: String): Factor[]
+            + buscarPorCompetencia(codigoCompetencia: Int): Factor[]
+            + buscarActivosPorFiltros(codigoCompetencia: Int, codigoFactor: Int): Factor[]
+            + existeNombreActivoEnCompetencia(nombre: String, codigoCompetencia: Int, codigoAExcluir: Int): boolean
+        }
+
+        interface IPreguntaDAO <<interface>> {
+            + existePorNombreEnFactor(nombre: String, codigoFactor: Int): boolean
+            + existePorPreguntaEnFactor(pregunta: String, codigoFactor: Int): boolean
+            + existeOtraPorNombreEnFactor(nombre: String, codigoFactor: Int, idPregunta: Int): boolean
+            + existeOtraPorPreguntaEnFactor(pregunta: String, codigoFactor: Int, idPregunta: Int): boolean
+            + guardar(pregunta: Pregunta): void
+            + modificar(pregunta: Pregunta): void
+            + eliminar(idPregunta: Int): void
+            + buscarPorFiltros(codigoCompetencia: Int, codigoFactor: Int, nombre: String): Pregunta[]
+            + buscarPorFactor(codigoFactor: Int): Pregunta[]
+        }
+
+
+        interface IOpcionDeRespuestaDAO <<interface>> {
+            + guardar(opcionDeRespuesta: OpcionDeRespuesta): void
+            + modificar(opcionDeRespuesta: OpcionDeRespuesta): void
+            + eliminar(idOpcionDeRespuesta: Int): void
+            + buscarPorNombre(nombre: String): OpcionDeRespuesta[]
+            + buscarPorId(idOpcionDeRespuesta: Int): OpcionDeRespuesta
+            + existeNombre(nombre: String): boolean
+            + estaEnUso(idOpcionDeRespuesta: Int): boolean
+            + contarUsos(idOpcionDeRespuesta: Int): Long
+            + contarPreguntasActivas(idOpcionDeRespuesta: Int): Long
+        }
+
+
+        }
+
+        package "Usuarios"{
+        interface IUsuarioDAO <<interface>> {
+            + buscarPorId(idUsuario: Int): Usuario
+            + buscarPorNombreUsuario(nombreUsuario: String): Usuario
+            + buscarPorDocumento(tipoDoc: String, nroDoc: String): Usuario
+            + save(usuario: Usuario): Usuario
+        }
+
+        interface ICandidatoDAO <<interface>> {
+            + guardar(candidato: Candidato): void
+            + modificar(candidato: Candidato): void
+            + eliminar(legajo: Int): void
+            + buscarPorLegajo(legajo: Int): Candidato
+            + buscarPorFiltros(nombre: String, apellido: String, nroCandidato: String): Candidato[]
+            + buscarPorDocumento(tipoDoc: String, nroDoc: String): Candidato
+        }
+        }
+
+        package "Evaluaciones y Cuestionarios"{
+        interface IEvaluacionDAO <<interface>> {
+            + guardar(evaluacion: Evaluacion): void
+            + buscarPorPuesto(codigoPuesto: Int): Evaluacion[]
+        }
+
+        interface IConfiguracionDAO <<interface>> {
+            + obtener(): ConfiguracionSistema
+        }
+
+        interface ICuestionarioDAO <<interface>> {
+            + guardar(cuestionario: Cuestionario): void
+            + modificar(cuestionario: Cuestionario): void
+            + buscarPorId(idCuestionario: Int): Cuestionario
+            + buscarActivoPorCandidato(legajo: Int): Cuestionario
+            + buscarVencidos(): Cuestionario[]
+            + buscarSinContestar(): Cuestionario[]
+            + buscarPorEvaluacion(idEvaluacion: Int): Cuestionario[]
+            + existsByClaveAcceso(claveAcceso: String): boolean
+        }
+
+        interface IBloqueCuestionarioDAO <<interface>> {
+            + guardar(bloque: BloqueCuestionario): void
+            + modificar(bloque: BloqueCuestionario): void
+            + buscarPorCuestionario(idCuestionario: Int): BloqueCuestionario[]
+        }
+
+        interface IRespuestaCandidatoDAO <<interface>> {
+            + guardar(respuesta: RespuestaCandidato): void
+            + buscarPorCuestionario(idCuestionario: Int): RespuestaCandidato[]
+        }
+
+        interface IResultadoFactorDAO <<interface>> {
+            + guardar(resultado: ResultadoFactor): void
+            + buscarPorCuestionario(idCuestionario: Int): ResultadoFactor[]
+        }
+
+        interface IResultadoCompetenciaDAO <<interface>> {
+            + guardar(resultado: ResultadoCompetencia): void
+            + buscarPorCuestionario(idCuestionario: Int): ResultadoCompetencia[]
+        }
+        }
+
+        package "Auditoria"{
+        interface IRegistroAuditoriaDAO <<interface>> {
+            + guardar(registro: RegistroAuditoria): void
+        }
+
+        interface IRegistroEjecucionProcesoDAO <<interface>> {
+            + guardar(registro: RegistroEjecucionProceso): void
+        }
+        }
+    }
+
+    
+}
+
+
+' Entidades
+
+package "Capa de Entidades" {
+
+    package "Usuarios" {
+        class Usuario {
+            - idUsuario : Int
+            - nombreUsuario : String
+            - nombre : String
+            - apellido : String
+            - tipoDocumento : String
+            - nroDocumento : String
+            - fechaNacimiento : Date
+            - genero : Char
+            - nacionalidad : String
+            - email : String
+            - escolaridad : String
+            --
+            + obtenerRolesActivos() : Rol[]
+        }
+
+        abstract class Rol {
+            - fechaAsignacion : Date
+            - estaActivo : boolean
+        }
+
+        class Candidato {
+            - legajoCandidato : Int
+        }
+
+        class Consultor {
+            - legajoConsultor : Int
+        }
+    }
+
+    package "Datos Basicos" {
+        class Puesto {
+            + codigo : Int
+            + nombre : String
+            + nombreEmpresa : String
+            + descripcion : String
+            + estaActivo : Boolean
+        }
+
+        class Competencia {
+            + codigo : Int
+            + nombre : String
+            + descripcion : String
+            + estaActivo : Boolean
+            + tipo : TipoCompetencia
+        }
+
+        class Factor {
+            + codigo : Int
+            + nombre : String
+            + descripcion : String
+            + nroOrden : Int
+            + estaActivo : Boolean
+        }
+
+        class Pregunta {
+            + idPregunta : Int
+            + nombre : string
+            + pregunta : string
+            + descripcion : string
+            + estaActiva : Boolean
+        }
+
+        class Opcion {
+            + idOpcion : Int
+            + estaActiva : Boolean
+            + ponderacion : Double
+        }
+
+        class OpcionDeRespuesta { 
+            + idOpcionDeRespuesta : Int
+            + nombre: String
+            + descripcion: String
+            + estaActiva: Boolean 
+        }
+
+        class ItemOpcion { 
+            + idItemOpcion : Int
+            + ordenVisualizacion: Int
+            + descripcion: String 
+        }
+
+
+        class PuestoCompetencia {
+            + puntajeMinimo : Double
+        }
+    }
+
+    package "Evaluaciones y Cuestionarios" {
+        class Evaluacion {
+            + idEvaluacion : Int
+            + nroEvaluacion : Int
+            + fechaCreacion : Date
+            + horaCreacion : Time
+        }
+
+        class ConfiguracionSistema {
+            + tiempoMaximoCuestionarioMinutos : Int
+            + accesosPermitidos : Int
+            + tiempoMaximoActivoHoras : Int
+            + preguntasPorBloque : Int
+            + textoInstrucciones : String
+        }
+
+        class Cuestionario {
+            + idCuestionario : Int
+            + claveAcceso : String
+            + estado : EstadoCuestionario
+            + fechaCreacion : Date
+            + horaCreacion : Time
+            + fechaFinalizacion : Date
+            + horaFinalizacion : Time
+            + fechaHoraInicio : DateTime
+            + fechaHoraUltimoIngreso : DateTime
+            + fechaHoraCambioEstado : DateTime
+            + cantidadAccesos : Int
+            + accesosPermitidos : Int
+            + tiempoMaximoMinutos : Int
+        }
+
+        class BloqueCuestionario {
+            - numeroBloque : Int
+            - cantidadPreguntas : Int
+            - estaCompleto : boolean
+            --
+            + validarBloqueRespondido() : boolean
+        }
+
+        class BloquePregunta {
+            - orden : Int
+        }
+
+        class RespuestaCandidato {
+            - fechaHoraRespuesta : DateTime
+        }
+
+        class ResultadoFactor {
+            - puntajeObtenido : Double
+        }
+
+        class ResultadoCompetencia {
+            + puntajeObtenido : Double
+        }
+    }
+
+    package "Reportes" {
+        class ReporteComparativo {
+            - archivoGenerado : Path
+            --
+            + emitirReporte() : void
+        }
+
+        class ReporteOrdenDeMerito {
+            - archivoGenerado : Path
+            --
+            + emitirReporte() : void
+        }
+    }
+
+    package "Auditoria" {
+        class RegistroAuditoria {
+            - fecha : Date
+            - hora : Time
+            - accion : String
+            - entidadAfectada : String
+            - idEntidadAfectada : Int
+        }
+
+        class RegistroEjecucionProceso {
+            - proceso : String
+            - accion : String
+            - fecha : Date
+            - hora : Time
+            - detalle : String
+        }
+    }
+}
+
+
+' Interfaces
+
+package "Adaptadores e Interfaces" {
+    interface Reportable <<interface>> {
+        + emitirReporte() : void
+    }
+
+    interface Exportable <<interface>> {
+        + exportarListaCandidatos(datos: ClavesCandidatoDTO[], ruta: String) : void
+    }
+
+    interface Generable <<interface>> {
+        + generarPregunta(codigoCompetencia: Int, codigoFactor: Int): Pregunta
+    }
+
+    class AdaptadorExcel {
+        + exportarListaCandidatos(datos: ClavesCandidatoDTO[], ruta: String) : void
+    }
+
+    class AdaptadorIA {
+        + generarPregunta(codigoCompetencia: Int, codigoFactor: Int): Pregunta
+    }
+}
+
+
+' Enums
+
+package "Enumeraciones" {
+    enum EstadoCuestionario <<enum>> {
+        ACTIVO
+        EN_PROCESO
+        COMPLETO
+        INCOMPLETO
+        SIN_CONTESTAR
+    }
+
+    enum TipoCompetencia <<enum>> {
+        TECNICA
+        ACTITUDINAL
+    }
+
+    enum TipoModoFormulario <<enum>> {
+        ALTA
+        MODIFICACION
+    }
+
+    enum TipoDeLogueo <<enum>> {
+        CANDIDATO
+        CONSULTOR
+    }
+
+    enum ResultadoABM <<enum>> {
+        OK
+        CODIGO_DUPLICADO
+        NOMBRE_DUPLICADO
+        ORDEN_DUPLICADO
+        EN_USO
+    }
+
+    enum ResultadoAltaPregunta <<enum>> {
+        OK
+        PONDERACIONES_INVALIDAS
+        PREGUNTA_DUPLICADA
+    }
+}
+
+
+' DTOs
+
+package "Capa de Transferencia" {
+    class LineaOrdenDeMeritoDTO {
+        + posicionRanking : Int
+        + tipoDocumento : String
+        + nroDocumento : String
+        + nombreCandidato : String
+        + apellidoCandidato : String
+        + puntajeFinal : Double
+        + estadoFinal : String
+        + fechaInicio : Date
+        + fechaFin : Date
+        + fechaUltimoIngreso : Date
+        + accesos : Int
+    }
+
+    class OrdenDeMeritoDTO {
+        + codigoPuesto : Int
+        + nombrePuesto : String
+        + nombreEmpresa : String
+        + fechaGeneracion : Date
+        + cantidadPostulantes : Int
+        + evaluaciones : String[]
+        + lineasRanking : LineaOrdenDeMeritoDTO[]
+    }
+
+    class PuestoOrdenMeritoDTO { 
+        + codigo: Int
+        + nombre: String
+        + nombreEmpresa: String
+        + candidatos: String[]
+        + evaluacionesCompletas: String[] 
+    }
+
+    class ReporteComparativoDTO {
+        + emitidoFecha : Date
+        + emitidoHora : Time
+        + nombreFuncion : String
+        + nombreEmpresa : String
+        + nombreUsuarioEmision : String
+        + dniUsuarioEmision : String
+        + nombreCandidato : String
+        + dniCandidato : String
+        + aprobado : boolean
+        + filasCompetencias : FilaComparativaDTO[]
+        --
+        + getFilaTotal() : FilaComparativaDTO
+    }
+
+    class FilaComparativaDTO {
+        + nombreCompetencia : String
+        + puntajeRequerido : Double
+        + puntajeObtenido : Double
+        + total : boolean
+        --
+        + getDiferencia() : Double
+        + isCumple() : boolean
+    }
+
+    class FuncionEvaluadaDTO {
+        + codigo : Int
+        + nombre : String
+        + nombreEmpresa : String
+        + cantidadCandidatosEvaluados : Int
+    }
+
+    class CandidatoEvaluadoDTO {
+        + idCuestionario : Int
+        + apellido : String
+        + nombre : String
+        + tipoDocumento : String
+        + nroDocumento : String
+        + nroCandidato : Int
+        + fechaFinalizacion : Date
+    }
+
+    class EvaluacionDTO {
+        + idEvaluacion : Int
+        + nroEvaluacion : Int
+        + nombrePuesto : String
+        + fechaCreacion : Date
+        + cantidadCuestionarios : Int
+    }
+
+    class RespuestaCandidatoDTO {
+        + idBloquePregunta : Int
+        + idOpcion : Int
+    }
+
+    class CuestionarioDTO {
+        + idCuestionario : Int
+        + estado : EstadoCuestionario
+        + tiempoMaximoMinutos : Int
+        + fechaReferencia : DateTime
+        + segundosRestantes : Long
+        + textoInstrucciones : String
+    }
+
+    class BloqueCuestionarioDTO {
+        + idCuestionario : Int
+        + numeroBloque : Int
+        + totalBloques : Int
+        + esUltimoBloque : boolean
+        + segundosRestantes : Long
+        + preguntas : PreguntaCuestionarioDTO[]
+    }
+
+    class ResultadoGuardadoBloqueDTO {
+        + preguntasSinResponder : boolean
+        + siguienteBloque : BloqueCuestionarioDTO
+    }
+
+    class OpcionDTO {
+        + idItemOpcion: Int
+        + ordenVisualizacion: Int
+        + descripcion: String
+        + ponderacion: Double
+    }
+
+    class ItemOpcionDTO {
+        + idItemOpcion: Int
+        + ordenVisualizacion: Int
+        + descripcion: String 
+    }
+
+    class OpcionDeRespuestaDTO {
+        + idOpcionDeRespuesta: Int
+        + nombre: String
+        + descripcion: String
+        + items: ItemOpcionDTO[]
+        + cantidadPreguntas: Int
+        + estructuraBloqueada: boolean
+    }
+
+    class OpcionCuestionarioDTO {
+        + idOpcion : Int
+        + descripcion : String
+    }
+
+    class PreguntaCuestionarioDTO {
+        + idBloquePregunta : Int
+        + orden : Int
+        + texto : String
+        + descripcion : String
+
+        ' ordenadas por el orden del ítem
+        + opciones : OpcionCuestionarioDTO[]
+    }
+
+    class PreguntaDTO {
+        + nombre : String
+        + pregunta : String
+        + descripcion : String
+        + codigoCompetencia : Int
+        + nombreCompetencia : String
+        + codigoFactor : Int
+        + nombreFactor : String
+        + idPregunta: Int
+        + idOpcionDeRespuesta: Int
+        + nombreOpcionDeRespuesta: String
+        + opciones: OpcionDTO[]
+    }
+
+    class FactorDTO {
+        + codigo : Int
+        + nombre : String
+        + descripcion : String
+        + nombreCompetencia : String
+        + codigoCompetencia : Int
+        + nroOrden : Int
+        + cantidadPreguntas : Int
+    }
+
+    class CompetenciaDTO {
+        + codigo : Int
+        + nombre : String
+        + descripcion : String
+        + tipo : TipoCompetencia
+    }
+
+    class PuestoDTO {
+        + codigo : Int
+        + nombre : String
+        + descripcion : String
+        + nombreEmpresa : String
+        + competencias: PuestoCompetenciaDTO[]
+    }
+
+    class PuestoCompetenciaDTO { 
+        + codigoCompetencia: Int
+        + nombreCompetencia: String
+        + puntajeMinimo: Double 
+    }
+
+    class UsuarioDTO {
+        + idUsuario : Int
+        + nombreUsuario : String
+        + nombre : String
+        + apellido : String
+    }
+
+    class CandidatoDTO {
+        + legajo : Int
+        + nombre : String
+        + apellido : String
+    }
+
+    class ClavesCandidatoDTO {
+        + apellido : String
+        + nombre : String
+        + tipoDocumento : String
+        + nroDocumento : String
+        + nroCandidato : Int
+        + claveAcceso : String
+    }
+
+    class ResultadoEvaluacionDTO {
+        + nroCandidato : Int
+        + apellido : String
+        + nombre : String
+        + tipoDocumento : String
+        + nroDocumento : String
+        + codigoCompetencia : Int
+        + resultado : Double
+        + nombrePuesto : String
+        + codigoPuesto : Int
+        + fechaFinalizacionCuestionario : Date
+    }
+
+    class ResultadoImportacionDTO {
+        + creados : Int
+        + actualizados : Int
+        + eliminados : Int
+        + sinCambios : Int
+        + errores : String[]
+    }
+
+    class ResultadoFinalizacion {
+        + incompletos : Int
+        + sinContestar : Int
+    }
+}
+
+
+' Relaciones entre entidades
+
+Usuario "1" *-- "1..*" Rol : "desempeña"
+Candidato --|> Rol
+Consultor --|> Rol
+
+Competencia ...> TipoCompetencia
+Competencia "1" *-- "1..*" Factor
+Factor "1" *--- "1..*" Pregunta
+
+OpcionDeRespuesta "1" *-- "2..*" ItemOpcion
+Opcion "*" --> "1" ItemOpcion
+Pregunta "1" *-- "2..*" Opcion
+
+Puesto "*" -- "*" Competencia
+(Puesto,Competencia) . PuestoCompetencia
+
+Evaluacion "1" *-- "1..*" Cuestionario
+Evaluacion "*" --> "1" Puesto
+
+Cuestionario "1" *--- "1..*" BloqueCuestionario : seDivideEn
+Cuestionario ..> EstadoCuestionario : "tieneEstado"
+Cuestionario "1" *-- "0..*" ResultadoFactor
+Cuestionario "1" *-- "0..*" ResultadoCompetencia
+
+
+ResultadoFactor --> "1" Factor
+ResultadoCompetencia --> "1" Competencia
+
+
+(BloqueCuestionario, Pregunta) . BloquePregunta
+
+BloqueCuestionario "1" *-- "1..*" BloquePregunta
+BloquePregunta "*" --> "1" Pregunta
+BloquePregunta "1" -- "0..1" RespuestaCandidato
+RespuestaCandidato --> "1" Opcion
+
+Candidato "1" -- "*" Cuestionario : realiza
+
+ReporteComparativo ..> ReporteComparativoDTO
+
+ReporteOrdenDeMerito ..> OrdenDeMeritoDTO
+ReporteComparativo ..|> Reportable
+ReporteOrdenDeMerito ..|> Reportable
+AdaptadorExcel ..|> Exportable
+AdaptadorIA ..|> Generable
+
+RegistroAuditoria "0..*" --> "1" Usuario
+
+
+' Relaciones DAO
+
+IPuestoDAO --> Puesto
+
+
+ICompetenciaDAO --> Competencia
+
+
+IFactorDAO --> Factor
+
+
+IPreguntaDAO --> Pregunta
+
+IOpcionDeRespuestaDAO --> OpcionDeRespuesta
+
+
+IUsuarioDAO --> Usuario
+
+
+ICandidatoDAO --> Candidato
+
+
+IEvaluacionDAO --> Evaluacion
+
+
+IConfiguracionDAO --> ConfiguracionSistema
+
+
+ICuestionarioDAO --> Cuestionario
+
+
+IBloqueCuestionarioDAO --> BloqueCuestionario
+
+
+IRespuestaCandidatoDAO --> RespuestaCandidato
+
+
+IResultadoFactorDAO --> ResultadoFactor
+
+
+IResultadoCompetenciaDAO --> ResultadoCompetencia
+
+
+IRegistroAuditoriaDAO --> RegistroAuditoria
+
+
+IRegistroEjecucionProcesoDAO --> RegistroEjecucionProceso
+
+
+
+' Relaciones Gestor con DAO
+GestorDeAutenticacion --> IUsuarioDAO
+GestorDeAutenticacion --> ICandidatoDAO
+GestorDeAutenticacion --> ICuestionarioDAO
+GestorDeAutenticacion --> GestorLDAP
+GestorDeAutenticacion --> Usuario : "valida"
+GestorDeAutenticacion --> Candidato
+GestorDeAutenticacion --> Cuestionario
+
+GestorDePuestos --> IPuestoDAO
+GestorDePuestos --> Puesto
+GestorDePuestos --> GestorDeCompetencias
+GestorDePuestos --> GestorDeAuditoria
+GestorDePuestos ..> ResultadoABM
+
+GestorDeCompetencias --> ICompetenciaDAO
+GestorDeCompetencias --> Competencia
+GestorDeCompetencias --> GestorDeAuditoria
+GestorDeCompetencias ..> ResultadoABM
+
+GestorDeFactores --> IFactorDAO
+GestorDeFactores --> IPreguntaDAO
+GestorDeFactores ..> ResultadoABM
+GestorDeFactores --> GestorDeCompetencias
+GestorDeFactores --> Factor
+GestorDeFactores --> GestorDeAuditoria
+
+GestorDePreguntas --> IPreguntaDAO
+GestorDePreguntas --> Opcion : "crea"
+GestorDePreguntas --> Pregunta
+GestorDePreguntas --> GestorDeCompetencias
+GestorDePreguntas --> GestorDeFactores
+GestorDePreguntas --> GestorOpcionesDeRespuestas
+GestorDePreguntas --> GestorDeAuditoria
+GestorDePreguntas ..> ResultadoAltaPregunta
+
+
+GestorOpcionesDeRespuestas --> IOpcionDeRespuestaDAO
+GestorOpcionesDeRespuestas --> OpcionDeRespuesta
+GestorOpcionesDeRespuestas --> ItemOpcion
+GestorOpcionesDeRespuestas --> ItemOpcionDTO
+GestorOpcionesDeRespuestas --> GestorDeAuditoria
+GestorOpcionesDeRespuestas ..> ResultadoABM
+
+
+
+GestorIA --> GestorDeCompetencias
+GestorIA --> GestorDeFactores
+GestorIA --> Generable
+GestorIA --> GestorDePreguntas
+
+GestorDeCandidatos --> ICandidatoDAO
+GestorDeCandidatos --> IUsuarioDAO
+GestorDeCandidatos --> Candidato : "crea"
+GestorDeCandidatos --> Usuario : "crea"
+GestorDeCandidatos --> GestorDeAuditoria
+
+GestorDeEvaluaciones --> IEvaluacionDAO
+GestorDeEvaluaciones --> ICuestionarioDAO
+GestorDeEvaluaciones --> IConfiguracionDAO
+GestorDeEvaluaciones --> GestorDeCandidatos
+GestorDeEvaluaciones --> GestorDePuestos
+GestorDeEvaluaciones --> GestorDePreguntas
+GestorDeEvaluaciones --> GestorDeFactores
+GestorDeEvaluaciones --> Evaluacion : "crea"
+GestorDeEvaluaciones --> Cuestionario : "crea"
+GestorDeEvaluaciones --> Candidato : "asocia"
+GestorDeEvaluaciones --> Puesto : "asocia"
+GestorDeEvaluaciones --> Exportable
+
+GestorDeEvaluaciones --> GestorDeAuditoria
+
+
+GestorDeCuestionario --> ICuestionarioDAO
+GestorDeCuestionario --> IConfiguracionDAO
+GestorDeCuestionario --> IBloqueCuestionarioDAO
+GestorDeCuestionario --> IRespuestaCandidatoDAO
+GestorDeCuestionario --> IResultadoFactorDAO
+GestorDeCuestionario --> IResultadoCompetenciaDAO
+GestorDeCuestionario --> GestorDePreguntas
+GestorDeCuestionario --> GestorDeFactores
+GestorDeCuestionario --> BloqueCuestionario : "instancia"
+GestorDeCuestionario --> Cuestionario
+GestorDeCuestionario --> BloquePregunta : "instancia"
+GestorDeCuestionario --> RespuestaCandidato : "instancia"
+GestorDeCuestionario --> ResultadoFactor : "instancia"
+GestorDeCuestionario --> ResultadoCompetencia : "instancia"
+
+GestorDeFinalizacionCuestionarios --> IConfiguracionDAO
+GestorDeFinalizacionCuestionarios --> ICuestionarioDAO
+GestorDeFinalizacionCuestionarios --> IRegistroEjecucionProcesoDAO
+GestorDeFinalizacionCuestionarios --> Cuestionario
+GestorDeFinalizacionCuestionarios --> RegistroEjecucionProceso : "crea"
+GestorDeFinalizacionCuestionarios --> ResultadoFinalizacion
+PlanificadorDeProcesos --> GestorDeFinalizacionCuestionarios
+
+GestorDeReporte --> ICuestionarioDAO
+GestorDeReporte --> IEvaluacionDAO
+GestorDeReporte --> IResultadoCompetenciaDAO
+GestorDeReporte --> IUsuarioDAO
+GestorDeReporte --> GestorDePuestos
+GestorDeReporte --> Reportable
+GestorDeReporte --> ReporteComparativo : "crea"
+
+GestorDeOrdenDeMerito --> IEvaluacionDAO
+GestorDeOrdenDeMerito --> ICuestionarioDAO
+GestorDeOrdenDeMerito --> IResultadoCompetenciaDAO
+GestorDeOrdenDeMerito --> IRespuestaCandidatoDAO
+GestorDeOrdenDeMerito --> GestorDePuestos
+GestorDeOrdenDeMerito --> Evaluacion
+GestorDeOrdenDeMerito --> Reportable
+GestorDeOrdenDeMerito --> ReporteOrdenDeMerito
+
+GestorDeAuditoria --> IUsuarioDAO
+GestorDeAuditoria --> IRegistroAuditoriaDAO
+GestorDeAuditoria --> RegistroAuditoria
+
+
+' Relaciones DTO
+
+BloqueCuestionarioDTO --> PreguntaCuestionarioDTO
+ResultadoGuardadoBloqueDTO --> BloqueCuestionarioDTO
+OrdenDeMeritoDTO --> LineaOrdenDeMeritoDTO
+ReporteComparativoDTO --> FilaComparativaDTO
+PreguntaCuestionarioDTO --> OpcionCuestionarioDTO
+
+CuestionarioDTO ..> EstadoCuestionario
+PuestoDTO --> PuestoCompetenciaDTO
+
+OpcionDeRespuestaDTO --> ItemOpcionDTO
+
+
+GestorDePuestos --> PuestoDTO
+GestorDePuestos --> PuestoCompetenciaDTO
+PantallaFormularioPuesto --> PuestoDTO
+PantallaBusquedaPuesto --> PuestoDTO
+
+
+GestorDeCompetencias --> CompetenciaDTO
+PantallaFormularioCompetencia --> CompetenciaDTO
+
+GestorDeFactores --> FactorDTO
+PantallaFormularioFactor --> FactorDTO
+
+GestorDePreguntas --> PreguntaDTO
+GestorDePreguntas --> FactorDTO
+GestorDePreguntas --> CompetenciaDTO
+GestorDePreguntas --> OpcionDeRespuestaDTO
+GestorDePreguntas --> OpcionDTO
+PantallaFormularioPregunta --> PreguntaDTO
+PantallaFormularioPregunta --> CompetenciaDTO
+PantallaFormularioPregunta --> FactorDTO
+PantallaFormularioPregunta --> OpcionDeRespuestaDTO
+PantallaFormularioPregunta --> OpcionDTO
+PantallaBusquedaPregunta --> CompetenciaDTO
+PantallaBusquedaPregunta --> FactorDTO
+PantallaBusquedaPregunta --> PreguntaDTO
+
+PantallaFormularioRespuesta --> OpcionDeRespuestaDTO
+
+
+GestorDeAutenticacion --> UsuarioDTO
+GestorDeAutenticacion --> CandidatoDTO
+PantallaAutenticaciónUsuario --> UsuarioDTO
+PantallaAutenticaciónUsuario --> CandidatoDTO
+
+GestorDeCandidatos --> CandidatoDTO
+GestorDeCandidatos --> ResultadoImportacionDTO
+PantallaImportarCandidatos --> ResultadoImportacionDTO
+PantallaBusquedaCandidato --> CandidatoDTO
+
+GestorDeEvaluaciones --> PuestoDTO
+GestorDeEvaluaciones --> CandidatoDTO
+GestorDeEvaluaciones --> EvaluacionDTO
+GestorDeEvaluaciones --> CompetenciaDTO
+PantallaSeleccionEvaluaciones --> EvaluacionDTO
+GestorDeEvaluaciones --> ClavesCandidatoDTO
+PantallaCandidatosAEvaluar --> ClavesCandidatoDTO
+PantallaCandidatosAEvaluar --> PuestoDTO
+
+PantallaEvaluacionCandidato --> CandidatoDTO
+PantallaEvaluacionCandidato --> PuestoDTO
+PantallaEvaluacionCandidato --> ClavesCandidatoDTO
+
+GestorDeCuestionario --> BloqueCuestionarioDTO
+GestorDeCuestionario --> RespuestaCandidatoDTO
+GestorDeCuestionario --> CuestionarioDTO
+GestorDeCuestionario --> ResultadoGuardadoBloqueDTO
+PantallaCuestionario --> ResultadoGuardadoBloqueDTO
+PantallaCuestionario --> BloqueCuestionarioDTO
+PantallaCuestionario --> RespuestaCandidatoDTO
+PantallaCuestionarioInstrucciones --> CuestionarioDTO
+
+GestorDeReporte --> ReporteComparativoDTO
+GestorDeReporte --> FuncionEvaluadaDTO
+GestorDeReporte --> CandidatoEvaluadoDTO
+PantallaBusquedaFunciones --> FuncionEvaluadaDTO
+PantallaBusquedaFunciones --> CandidatoEvaluadoDTO
+PantallaReporteDeCandidato --> ReporteComparativoDTO
+
+GestorDeOrdenDeMerito --> PuestoOrdenMeritoDTO
+GestorDeOrdenDeMerito --> EvaluacionDTO
+GestorDeOrdenDeMerito --> OrdenDeMeritoDTO
+GestorDeOrdenDeMerito --> LineaOrdenDeMeritoDTO
+PantallaEmitirOrdenDeMerito --> OrdenDeMeritoDTO
+PantallaEmitirOrdenDeMerito --> LineaOrdenDeMeritoDTO
+PantallaOrdenDeMerito --> PuestoOrdenMeritoDTO
+PantallaSeleccionEvaluaciones --> PuestoOrdenMeritoDTO
+
+GestorDeCandidatos --> ResultadoEvaluacionDTO
+
+
+' Relaciones entre capas
+
+' --- Autenticacion ---
+PantallaAutenticaciónUsuario --> GestorDeAutenticacion
+PantallaAutenticaciónUsuario ...> TipoDeLogueo : "ingresa como"
+PantallaAutenticaciónUsuario --> PantallaPrincipal
+PantallaAutenticaciónUsuario --> PantallaCuestionarioInstrucciones
+
+
+' --- Pantalla Principal ---
+PantallaPrincipal --> PantallaBusquedaPuesto
+PantallaPrincipal --> PantallaBusquedaCompetencia
+PantallaPrincipal --> PantallaBusquedaFactor
+PantallaPrincipal --> PantallaBusquedaPregunta
+PantallaPrincipal --> PantallaBusquedaRespuesta
+PantallaPrincipal --> PantallaBusquedaCandidato
+PantallaPrincipal --> PantallaBusquedaFunciones
+PantallaPrincipal --> PantallaOrdenDeMerito
+PantallaPrincipal --> PantallaImportarCandidatos
+
+' --- Importacion de Candidatos ---
+PantallaImportarCandidatos --> GestorDeCandidatos
+
+' --- Puestos ---
+PantallaBusquedaPuesto --> PantallaFormularioPuesto
+PantallaBusquedaPuesto --> GestorDePuestos
+PantallaFormularioPuesto --> GestorDePuestos
+PantallaFormularioPuesto ...> TipoModoFormulario
+
+
+' --- Competencias ---
+PantallaBusquedaCompetencia --> PantallaFormularioCompetencia
+PantallaBusquedaCompetencia --> GestorDeCompetencias
+PantallaFormularioCompetencia --> GestorDeCompetencias
+PantallaFormularioCompetencia ...> TipoModoFormulario
+
+
+' --- Factores ---
+PantallaBusquedaFactor --> PantallaFormularioFactor
+PantallaBusquedaFactor --> GestorDeFactores
+PantallaFormularioFactor --> GestorDeFactores
+PantallaFormularioFactor ...> TipoModoFormulario
+
+
+' --- Preguntas ---
+PantallaBusquedaPregunta --> PantallaFormularioPregunta
+PantallaFormularioPregunta --> PantallaGeneracionIA
+PantallaBusquedaPregunta --> GestorDePreguntas
+PantallaFormularioPregunta --> GestorDePreguntas
+PantallaFormularioPregunta ...> TipoModoFormulario
+
+
+' --- Generacion con IA ---
+PantallaGeneracionIA --> GestorIA
+
+
+' --- Opciones de Respuesta ---
+PantallaBusquedaRespuesta --> PantallaFormularioRespuesta
+PantallaBusquedaRespuesta --> GestorOpcionesDeRespuestas
+PantallaFormularioRespuesta --> GestorOpcionesDeRespuestas
+PantallaFormularioRespuesta ...> TipoModoFormulario
+
+
+' --- Candidatos y Evaluaciones ---
+PantallaBusquedaCandidato --> PantallaEvaluacionCandidato
+PantallaBusquedaCandidato --> GestorDeEvaluaciones
+PantallaEvaluacionCandidato --> GestorDeEvaluaciones
+PantallaEvaluacionCandidato --> PantallaCandidatosAEvaluar
+PantallaCandidatosAEvaluar --> GestorDeEvaluaciones
+
+
+' --- Cuestionario ---
+PantallaCuestionarioInstrucciones --> PantallaCuestionario
+PantallaCuestionarioInstrucciones --> GestorDeCuestionario
+PantallaCuestionario --> GestorDeCuestionario
+PantallaCuestionario --> PantallaCuestionarioFinalizado
+PantallaCuestionarioInstrucciones --> PantallaCuestionarioFinalizado
+
+
+' --- Reporte Comparativo ---
+PantallaBusquedaFunciones --> PantallaReporteDeCandidato
+PantallaBusquedaFunciones --> GestorDeReporte
+PantallaReporteDeCandidato --> GestorDeReporte
+
+
+' --- Orden de Merito ---
+PantallaOrdenDeMerito --> PantallaSeleccionEvaluaciones
+PantallaSeleccionEvaluaciones --> PantallaEmitirOrdenDeMerito
+PantallaOrdenDeMerito --> GestorDeOrdenDeMerito
+PantallaSeleccionEvaluaciones --> GestorDeOrdenDeMerito
+PantallaEmitirOrdenDeMerito --> GestorDeOrdenDeMerito
+
+
+' --- Soporte ---
+NavegadorPantallas ..> ReglasDeEntrada : "aplica a cada pantalla"
+SesionActual --> UsuarioDTO
+SesionActual --> CandidatoDTO
+
+
+
+@enduml

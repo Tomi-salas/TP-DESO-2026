@@ -1,0 +1,206 @@
+@startuml
+title CU021 - Dar de Alta Pregunta
+
+actor Consultor
+
+boundary "PantallaBusqueda\nPregunta" as PBP <<boundary>>
+boundary "PantallaFormulario\nPregunta" as PFP <<boundary>>
+control "GestorDe\nPreguntas" as GPre <<control>>
+control "GestorDe\nCompetencias" as GComp <<control>>
+control "GestorDe\nFactores" as GFact <<control>>
+control "GestorOpciones\nDeRespuestas" as GOpc <<control>>
+control "GestorDe\nAuditoria" as GAud <<control>>
+database "ICompetenciaDAO" as CompDAO <<interface>>
+database "IFactorDAO" as FactDAO <<interface>>
+database "IPreguntaDAO" as PreDAO <<interface>>
+database "IOpcionDeRespuestaDAO" as OpcDAO <<interface>>
+database "IUsuarioDAO" as UDAO <<interface>>
+database "IRegistroAuditoriaDAO" as AudDAO <<interface>>
+participant "Pregunta" as Pre <<entity>>
+participant "Opcion" as Op <<entity>>
+participant "RegistroAuditoria" as RA <<entity>>
+
+
+== Paso 1: El sistema presenta la pantalla de alta ==
+
+Consultor -> PBP : escucharClickNuevo()
+PBP -> PFP : inicializar(modo = ALTA, datos = null)
+activate PFP
+
+PFP -> GPre : obtenerCompetencias()
+activate GPre
+GPre -> GComp : buscarCompetencias("")
+activate GComp
+GComp -> CompDAO : buscarPorNombre("")
+activate CompDAO
+CompDAO --> GComp : competencias: Competencia[]
+deactivate CompDAO
+GComp --> GPre : competencias: Competencia[]
+deactivate GComp
+GPre --> PFP : competencias: CompetenciaDTO[]
+deactivate GPre
+
+PFP -> GPre : obtenerOpcionesDeRespuesta()
+activate GPre
+GPre -> GOpc : buscarOpciones("")
+activate GOpc
+GOpc -> OpcDAO : buscarPorNombre("")
+activate OpcDAO
+OpcDAO --> GOpc : opcionesDeRespuesta: OpcionDeRespuesta[]
+deactivate OpcDAO
+GOpc --> GPre : opcionesDeRespuesta: OpcionDeRespuesta[]
+deactivate GOpc
+GPre --> PFP : opcionesDeRespuesta: OpcionDeRespuestaDTO[]
+deactivate GPre
+
+PFP --> Consultor : presenta pantalla Alta de Preguntas con los desplegables\nde Competencia y Opcion de Respuesta cargados
+
+
+== Seleccion de datos del formulario ==
+
+opt El Consultor selecciona una Competencia
+    Consultor -> PFP : escucharCambioCompetencia()
+    PFP -> GPre : obtenerFactoresPorCompetencia(codigoCompetencia)
+    activate GPre
+    GPre -> GFact : buscarFactoresPorCompetencia(codigoCompetencia)
+    activate GFact
+    GFact -> FactDAO : buscarPorCompetencia(codigoCompetencia)
+    activate FactDAO
+    FactDAO --> GFact : factores: Factor[]
+    deactivate FactDAO
+    GFact --> GPre : factores: Factor[]
+    deactivate GFact
+    GPre --> PFP : factores: FactorDTO[]
+    deactivate GPre
+    PFP --> Consultor : carga el desplegable de Factores\nde la Competencia seleccionada
+end
+
+opt El Consultor selecciona una Opcion de Respuesta
+    Consultor -> PFP : escucharCambioOpcionRespuesta()
+    PFP --> Consultor : carga la grilla con orden, descripcion y\nponderacion editable a partir de los items\nde la OpcionDeRespuestaDTO seleccionada
+end
+
+opt El Consultor presiona "Generar con IA"
+    Consultor -> PFP : escucharClickGenerarConIA()
+    note right of PFP
+        El CU033 - Generar Pregunta con IA
+        está diseñado pero no implementado
+        en esta entrega.
+    end note
+    PFP --> Consultor : "La generación de preguntas con IA\ntodavía no está disponible."
+end
+
+break 1.A - El Consultor presiona Cancelar
+    Consultor -> PFP : escucharClickCancelar()
+    PFP --> PBP : retorna al CU020 - Gestionar Preguntas
+end
+
+
+== Paso 2: El Consultor ingresa los datos y presiona Aceptar ==
+
+Consultor -> PFP : escucharClickAceptar(modoActual = ALTA)
+
+break 2.A - El Consultor NO ingresa todos los datos obligatorios
+    PFP --> Consultor : MSG020_01 "Este campo es obligatorio"\npor cada campo faltante
+end
+
+break 2.B - Algun campo excede su longitud maxima
+    PFP --> Consultor : MSG020_02 "El campo excede su longitud maxima"\npor cada campo que exceda
+end
+
+PFP -> GPre : altaPregunta(nombre, pregunta, descripcion, codigoFactor,\nidOpcionDeRespuesta, opciones: OpcionDTO[], idUsuario)
+activate GPre
+
+GPre -> GPre : validarPonderaciones(opciones)
+
+alt 2.D - Las ponderaciones no suman 10 o alguna es negativa
+    note over GPre : resultado = PONDERACIONES_INVALIDAS
+else Ponderaciones validas
+    GPre -> GFact : obtenerFactor(codigoFactor)
+    activate GFact
+    GFact -> FactDAO : buscarPorCodigo(codigoFactor)
+    activate FactDAO
+    FactDAO --> GFact : factor: Factor
+    deactivate FactDAO
+    GFact --> GPre : factor: Factor
+    deactivate GFact
+
+    GPre -> PreDAO : existePorNombreEnFactor(nombre, codigoFactor)
+    activate PreDAO
+    PreDAO --> GPre : existeNombre: boolean
+    deactivate PreDAO
+
+    GPre -> PreDAO : existePorPreguntaEnFactor(pregunta, codigoFactor)
+    activate PreDAO
+    PreDAO --> GPre : existeTexto: boolean
+    deactivate PreDAO
+
+    alt 2.C - Ya existe una pregunta con ese nombre o ese texto en el factor
+        note over GPre : resultado = PREGUNTA_DUPLICADA
+    else Pregunta no duplicada
+        GPre -> GOpc : obtenerOpcionDeRespuesta(idOpcionDeRespuesta)
+        activate GOpc
+        GOpc -> OpcDAO : buscarPorId(idOpcionDeRespuesta)
+        activate OpcDAO
+        OpcDAO --> GOpc : opcionDeRespuesta: OpcionDeRespuesta
+        deactivate OpcDAO
+        GOpc --> GPre : opcionDeRespuesta: OpcionDeRespuesta
+        deactivate GOpc
+
+        GPre -> Pre ** : new Pregunta(nombre, pregunta, descripcion, factor)
+
+        loop Por cada OpcionDTO recibida
+            GPre -> Op ** : new Opcion(pregunta, itemOpcion, ponderacion)
+        end
+
+        GPre -> PreDAO : guardar(pregunta)
+        note right : persiste la Pregunta y sus\nOpciones (composicion)
+        activate PreDAO
+        PreDAO --> GPre : ok
+        deactivate PreDAO
+
+        GPre -> GAud : registrar(idUsuario, "ALTA", "Pregunta", idPregunta)
+        activate GAud
+        GAud -> UDAO : buscarPorId(idUsuario)
+        activate UDAO
+        UDAO --> GAud : usuario: Usuario
+        deactivate UDAO
+        GAud -> RA ** : new RegistroAuditoria(usuario, accion,\nentidadAfectada, idEntidadAfectada)
+        GAud -> AudDAO : guardar(registro)
+        activate AudDAO
+        AudDAO --> GAud : ok
+        deactivate AudDAO
+        GAud --> GPre : ok
+        deactivate GAud
+
+        note over GPre : resultado = OK
+    end
+end
+
+GPre --> PFP : resultado: ResultadoAltaPregunta
+deactivate GPre
+
+alt resultado = PONDERACIONES_INVALIDAS
+    PFP --> Consultor : MSG020_05 "Las ponderaciones deben ser positivas o cero\ny su suma debe ser igual a 10"
+else resultado = PREGUNTA_DUPLICADA
+    PFP --> Consultor : MSG020_03 "La pregunta realizada ya existe para la\ncompetencia [competencia] y el factor [factor]"
+else resultado = OK
+
+    == Paso 3: El sistema registra la pregunta y consulta si desea cargar otra ==
+
+    PFP -> PFP : mostrarPopUpCargarOtraPregunta()
+    PFP --> Consultor : MSG020_04 "La Pregunta [nombrePregunta] se ha creado\ncorrectamente. ¿Desea cargar otra?"
+
+    alt 5.A - El Consultor elige SI
+        Consultor -> PFP : escucharClickSI()
+        PFP -> PFP : inicializar(modo = ALTA, datos = null)
+        PFP --> Consultor : el CU reinicia desde el Paso 1
+    else El Consultor elige NO
+        Consultor -> PFP : escucharClickNO()
+        PFP --> PBP : retorna al CU020 - Gestionar Preguntas\n(que actualiza la grilla de resultados)
+    end
+end
+
+deactivate PFP
+
+@enduml

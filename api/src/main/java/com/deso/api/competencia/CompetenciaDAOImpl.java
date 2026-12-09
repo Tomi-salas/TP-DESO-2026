@@ -62,6 +62,9 @@ public class CompetenciaDAOImpl implements ICompetenciaDAO {
 
     @Override
     public boolean existeNombreActivo(String nombre, Integer codigoAExcluir) {
+        if (nombre == null || nombre.isBlank()) {
+            return false;
+        }
         String nombreNormalizado = nombre.trim().toLowerCase();
         String jpql = "SELECT COUNT(c) FROM Competencia c "
                 + "WHERE c.estaActivo = true "
@@ -77,5 +80,34 @@ public class CompetenciaDAOImpl implements ICompetenciaDAO {
         }
 
         return query.getSingleResult() > 0;
+    }
+
+    @Override
+    public long contarFactoresActivos(Integer codigo) {
+        if (codigo == null) {
+            return 0L;
+        }
+        return entityManager.createQuery(
+                        "SELECT COUNT(f) FROM Factor f "
+                                + "JOIN f.competencia c "
+                                + "WHERE f.estaActivo = true AND c.codigo = :codigo",
+                        Long.class)
+                .setParameter("codigo", codigo)
+                .getSingleResult();
+    }
+
+    @Override
+    public long contarPuestosActivosQueLaRequieren(Integer codigo) {
+        if (codigo == null) {
+            return 0L;
+        }
+        Number count = (Number) entityManager.createNativeQuery(
+                        "SELECT COUNT(*) FROM puesto_competencia pc "
+                                + "JOIN puesto p ON p.id_puesto = pc.id_puesto "
+                                + "JOIN competencia c ON c.id_competencia = pc.id_competencia "
+                                + "WHERE p.esta_activo = true AND c.codigo = :codigo")
+                .setParameter("codigo", codigo)
+                .getSingleResult();
+        return count.longValue();
     }
 }

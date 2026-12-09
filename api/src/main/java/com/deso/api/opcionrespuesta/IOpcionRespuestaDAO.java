@@ -16,4 +16,10 @@ public interface IOpcionRespuestaDAO {
     List<OpcionRespuesta> buscarPorNombre(String nombre);
 
     boolean existeNombreActivo(String nombre, Integer idAExcluir);
+
+    boolean estaEnUso(Integer idOpcionRespuesta);
+
+    long contarPreguntasActivas(Integer idOpcionRespuesta);
+
+    long contarUsos(Integer idOpcionRespuesta);
 }

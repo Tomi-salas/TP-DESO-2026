@@ -22,4 +22,10 @@ public interface IFactorDAO {
     boolean existeNombreActivoEnCompetencia(String nombre, Integer codigoCompetencia, Integer codigoAExcluir);
 
     boolean existeOrdenActivoEnCompetencia(Integer codigoCompetencia, Integer nroOrden, Integer codigoAExcluir);
+
+    List<Factor> buscarActivosPorFiltros(Integer codigoCompetencia, Integer codigoFactor);
+
+    long contarPreguntasActivas(Integer idFactor);
+
+    void darDeBajaPreguntasDeFactor(Integer idFactor);
 }

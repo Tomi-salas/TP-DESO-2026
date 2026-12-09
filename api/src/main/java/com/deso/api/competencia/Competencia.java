@@ -1,7 +1,10 @@
 package com.deso.api.competencia;
 
+import com.deso.api.factor.Factor;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -36,12 +39,13 @@ public class Competencia {
     @Column(name = "descripcion", nullable = false, length = 500)
     private String descripcion;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "tipo", nullable = false, length = 20)
-    private String tipo = "TECNICA";
+    private TipoCompetencia tipo = TipoCompetencia.TECNICA;
 
     @Column(name = "esta_activo", nullable = false)
     private Boolean estaActivo = true;
 
     @OneToMany(mappedBy = "competencia")
-    private List<com.deso.api.factor.Factor> factores = new ArrayList<>();
+    private List<Factor> factores = new ArrayList<>();
 }

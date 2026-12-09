@@ -18,4 +18,8 @@ public interface ICompetenciaDAO {
     List<Competencia> buscarPorNombre(String nombre);
 
     boolean existeNombreActivo(String nombre, Integer codigoAExcluir);
+
+    long contarFactoresActivos(Integer codigo);
+
+    long contarPuestosActivosQueLaRequieren(Integer codigo);
 }

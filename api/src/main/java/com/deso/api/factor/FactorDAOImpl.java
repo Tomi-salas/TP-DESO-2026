@@ -86,7 +86,7 @@ public class FactorDAOImpl implements IFactorDAO {
                                 + "AND c.estaActivo = true "
                                 + "AND LOWER(c.nombre) LIKE :filtroCompetencia "
                                 + "AND LOWER(f.nombre) LIKE :filtroFactor "
-                                + "ORDER BY c.codigo ASC, f.nroOrden ASC",
+                                + "ORDER BY f.nombre ASC",
                         Factor.class)
                 .setParameter("filtroCompetencia", "%" + filtroCompetencia + "%")
                 .setParameter("filtroFactor", "%" + filtroFactor + "%")
@@ -96,7 +96,7 @@ public class FactorDAOImpl implements IFactorDAO {
     @Override
     public boolean existeNombreActivoEnCompetencia(
             String nombre, Integer codigoCompetencia, Integer codigoAExcluir) {
-        if (nombre == null || nombre.isBlank()) {
+        if (nombre == null || nombre.isBlank() || codigoCompetencia == null) {
             return false;
         }
         String nombreNormalizado = nombre.trim().toLowerCase();
@@ -122,7 +122,7 @@ public class FactorDAOImpl implements IFactorDAO {
     @Override
     public boolean existeOrdenActivoEnCompetencia(
             Integer codigoCompetencia, Integer nroOrden, Integer codigoAExcluir) {
-        if (nroOrden == null) {
+        if (nroOrden == null || codigoCompetencia == null) {
             return false;
         }
         String jpql = "SELECT COUNT(f) FROM Factor f "
@@ -142,5 +142,51 @@ public class FactorDAOImpl implements IFactorDAO {
         }
 
         return query.getSingleResult() > 0;
+    }
+
+    @Override
+    public List<Factor> buscarActivosPorFiltros(Integer codigoCompetencia, Integer codigoFactor) {
+        StringBuilder jpql = new StringBuilder(
+                "SELECT f FROM Factor f JOIN FETCH f.competencia c "
+                        + "WHERE f.estaActivo = true AND c.estaActivo = true");
+        if (codigoCompetencia != null) {
+            jpql.append(" AND c.codigo = :codigoCompetencia");
+        }
+        if (codigoFactor != null) {
+            jpql.append(" AND f.codigo = :codigoFactor");
+        }
+        jpql.append(" ORDER BY f.nombre ASC");
+
+        var query = entityManager.createQuery(jpql.toString(), Factor.class);
+        if (codigoCompetencia != null) {
+            query.setParameter("codigoCompetencia", codigoCompetencia);
+        }
+        if (codigoFactor != null) {
+            query.setParameter("codigoFactor", codigoFactor);
+        }
+        return query.getResultList();
+    }
+
+    @Override
+    public long contarPreguntasActivas(Integer idFactor) {
+        if (idFactor == null) {
+            return 0L;
+        }
+        Number count = (Number) entityManager.createNativeQuery(
+                        "SELECT COUNT(*) FROM pregunta WHERE id_factor = :idFactor AND esta_activa = true")
+                .setParameter("idFactor", idFactor)
+                .getSingleResult();
+        return count.longValue();
+    }
+
+    @Override
+    public void darDeBajaPreguntasDeFactor(Integer idFactor) {
+        if (idFactor == null) {
+            return;
+        }
+        entityManager.createNativeQuery(
+                        "UPDATE pregunta SET esta_activa = false WHERE id_factor = :idFactor AND esta_activa = true")
+                .setParameter("idFactor", idFactor)
+                .executeUpdate();
     }
 }

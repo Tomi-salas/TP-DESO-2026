@@ -90,12 +90,13 @@ public class OpcionRespuestaDAOImpl implements IOpcionRespuestaDAO {
         if (idOpcionRespuesta == null) {
             return 0L;
         }
-        Number count = (Number) entityManager.createNativeQuery(
-                        "SELECT COUNT(*) FROM pregunta "
-                                + "WHERE id_opcion_respuesta = :id AND esta_activa = true")
+        return entityManager.createQuery(
+                        "SELECT COUNT(p) FROM Pregunta p "
+                                + "WHERE p.opcionRespuesta.idOpcionRespuesta = :id "
+                                + "AND p.estaActiva = true",
+                        Long.class)
                 .setParameter("id", idOpcionRespuesta)
                 .getSingleResult();
-        return count.longValue();
     }
 
     @Override
@@ -103,10 +104,11 @@ public class OpcionRespuestaDAOImpl implements IOpcionRespuestaDAO {
         if (idOpcionRespuesta == null) {
             return 0L;
         }
-        Number count = (Number) entityManager.createNativeQuery(
-                        "SELECT COUNT(*) FROM pregunta WHERE id_opcion_respuesta = :id")
+        return entityManager.createQuery(
+                        "SELECT COUNT(p) FROM Pregunta p "
+                                + "WHERE p.opcionRespuesta.idOpcionRespuesta = :id",
+                        Long.class)
                 .setParameter("id", idOpcionRespuesta)
                 .getSingleResult();
-        return count.longValue();
     }
 }

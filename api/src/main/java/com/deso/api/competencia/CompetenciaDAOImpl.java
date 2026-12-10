@@ -101,13 +101,13 @@ public class CompetenciaDAOImpl implements ICompetenciaDAO {
         if (codigo == null) {
             return 0L;
         }
-        Number count = (Number) entityManager.createNativeQuery(
-                        "SELECT COUNT(*) FROM puesto_competencia pc "
-                                + "JOIN puesto p ON p.id_puesto = pc.id_puesto "
-                                + "JOIN competencia c ON c.id_competencia = pc.id_competencia "
-                                + "WHERE p.esta_activo = true AND c.codigo = :codigo")
+        return entityManager.createQuery(
+                        "SELECT COUNT(pc) FROM PuestoCompetencia pc "
+                                + "JOIN pc.puesto p "
+                                + "JOIN pc.competencia c "
+                                + "WHERE p.estaActivo = true AND c.codigo = :codigo",
+                        Long.class)
                 .setParameter("codigo", codigo)
                 .getSingleResult();
-        return count.longValue();
     }
 }

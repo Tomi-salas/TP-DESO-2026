@@ -172,11 +172,12 @@ public class FactorDAOImpl implements IFactorDAO {
         if (idFactor == null) {
             return 0L;
         }
-        Number count = (Number) entityManager.createNativeQuery(
-                        "SELECT COUNT(*) FROM pregunta WHERE id_factor = :idFactor AND esta_activa = true")
+        return entityManager.createQuery(
+                        "SELECT COUNT(p) FROM Pregunta p "
+                                + "WHERE p.factor.idFactor = :idFactor AND p.estaActiva = true",
+                        Long.class)
                 .setParameter("idFactor", idFactor)
                 .getSingleResult();
-        return count.longValue();
     }
 
     @Override
@@ -184,8 +185,9 @@ public class FactorDAOImpl implements IFactorDAO {
         if (idFactor == null) {
             return;
         }
-        entityManager.createNativeQuery(
-                        "UPDATE pregunta SET esta_activa = false WHERE id_factor = :idFactor AND esta_activa = true")
+        entityManager.createQuery(
+                        "UPDATE Pregunta p SET p.estaActiva = false "
+                                + "WHERE p.factor.idFactor = :idFactor AND p.estaActiva = true")
                 .setParameter("idFactor", idFactor)
                 .executeUpdate();
     }

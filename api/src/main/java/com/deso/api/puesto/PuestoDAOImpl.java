@@ -1,5 +1,6 @@
 package com.deso.api.puesto;
 
+import com.deso.api.cuestionario.EstadoCuestionario;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import java.util.List;
@@ -136,13 +137,11 @@ public class PuestoDAOImpl implements IPuestoDAO {
         if (codigo == null) {
             return 0L;
         }
-        Number count = (Number) entityManager.createNativeQuery(
-                        "SELECT COUNT(*) FROM evaluacion e "
-                                + "JOIN puesto p ON p.id_puesto = e.id_puesto "
-                                + "WHERE p.codigo = :codigo")
+        return entityManager.createQuery(
+                        "SELECT COUNT(e) FROM Evaluacion e WHERE e.puesto.codigo = :codigo",
+                        Long.class)
                 .setParameter("codigo", codigo)
                 .getSingleResult();
-        return count.longValue();
     }
 
     @Override
@@ -150,14 +149,12 @@ public class PuestoDAOImpl implements IPuestoDAO {
         if (codigo == null) {
             return 0L;
         }
-        Number count = (Number) entityManager.createNativeQuery(
-                        "SELECT COUNT(*) FROM cuestionario c "
-                                + "JOIN evaluacion e ON e.id_evaluacion = c.id_evaluacion "
-                                + "JOIN puesto p ON p.id_puesto = e.id_puesto "
-                                + "WHERE p.codigo = :codigo")
+        return entityManager.createQuery(
+                        "SELECT COUNT(c) FROM Cuestionario c "
+                                + "WHERE c.evaluacion.puesto.codigo = :codigo",
+                        Long.class)
                 .setParameter("codigo", codigo)
                 .getSingleResult();
-        return count.longValue();
     }
 
     @Override
@@ -165,14 +162,15 @@ public class PuestoDAOImpl implements IPuestoDAO {
         if (codigo == null) {
             return 0L;
         }
-        Number count = (Number) entityManager.createNativeQuery(
-                        "SELECT COUNT(*) FROM cuestionario c "
-                                + "JOIN evaluacion e ON e.id_evaluacion = c.id_evaluacion "
-                                + "JOIN puesto p ON p.id_puesto = e.id_puesto "
-                                + "WHERE p.codigo = :codigo "
-                                + "AND c.estado IN ('ACTIVO', 'EN_PROCESO')")
+        return entityManager.createQuery(
+                        "SELECT COUNT(c) FROM Cuestionario c "
+                                + "WHERE c.evaluacion.puesto.codigo = :codigo "
+                                + "AND c.estado IN (:estadosPendientes)",
+                        Long.class)
                 .setParameter("codigo", codigo)
+                .setParameter(
+                        "estadosPendientes",
+                        List.of(EstadoCuestionario.ACTIVO, EstadoCuestionario.EN_PROCESO))
                 .getSingleResult();
-        return count.longValue();
     }
 }

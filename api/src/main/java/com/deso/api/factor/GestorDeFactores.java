@@ -5,11 +5,11 @@ import com.deso.api.competencia.GestorDeCompetencias;
 import com.deso.api.excepciones.RecursoNoEncontradoException;
 import com.deso.api.excepciones.ReglaNegocioException;
 import java.util.List;
+import java.util.Locale;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@Transactional
 public class GestorDeFactores {
 
     private final IFactorDAO factorDAO;
@@ -20,82 +20,89 @@ public class GestorDeFactores {
         this.gestorDeCompetencias = gestorDeCompetencias;
     }
 
+    @Transactional
     public FactorDTO darDeAltaFactor(FactorRequestDTO request) {
         if (request == null) {
-            throw new ReglaNegocioException("Los datos del factor son obligatorios");
+            throw new ReglaNegocioException("Los datos del factor son obligatorios.");
         }
         if (request.getCodigoCompetencia() == null) {
-            throw new ReglaNegocioException("La competencia asociada es obligatoria");
+            throw new ReglaNegocioException("El código de competencia es obligatorio.");
         }
         if (request.getCodigo() == null) {
-            throw new ReglaNegocioException("El codigo del factor es obligatorio");
+            throw new ReglaNegocioException("El código del factor es obligatorio.");
         }
         if (request.getNombre() == null || request.getNombre().isBlank()) {
-            throw new ReglaNegocioException("El nombre del factor es obligatorio");
+            throw new ReglaNegocioException("El nombre del factor es obligatorio.");
         }
         if (request.getDescripcion() == null || request.getDescripcion().isBlank()) {
-            throw new ReglaNegocioException("La descripcion del factor es obligatoria");
+            throw new ReglaNegocioException("La descripción del factor es obligatoria.");
         }
         if (request.getNroOrden() == null || request.getNroOrden() <= 0) {
-            throw new ReglaNegocioException("El numero de orden debe ser mayor a 0");
+            throw new ReglaNegocioException("El número de orden debe ser mayor a cero.");
         }
 
         Competencia competencia = gestorDeCompetencias
                 .obtenerCompetenciaActivaPorCodigo(request.getCodigoCompetencia());
 
-        String nombreNormalizado = request.getNombre().trim().toUpperCase();
-        String descripcionNormalizada = request.getDescripcion().trim().toUpperCase();
-
         if (factorDAO.buscarPorCodigo(request.getCodigo()).isPresent()) {
-            throw new ReglaNegocioException(
-                    "Ya existe un factor registrado con el codigo " + request.getCodigo());
+            throw new ReglaNegocioException("Ya existe un factor con el código " + request.getCodigo() + ".");
         }
 
-        if (factorDAO.existeNombreActivoEnCompetencia(
-                nombreNormalizado, competencia.getCodigo(), null)) {
+        String nombreNormalizado = normalizarTexto(request.getNombre());
+        if (factorDAO.existeNombreActivoEnCompetencia(nombreNormalizado, competencia.getCodigo(), null)) {
             throw new ReglaNegocioException(
-                    "Ya existe un factor activo con el nombre " + nombreNormalizado
-                            + " en la competencia " + competencia.getNombre());
+                    "Ya existe un factor activo con ese nombre para la competencia indicada.");
         }
 
-        if (factorDAO.existeOrdenActivoEnCompetencia(
-                competencia.getCodigo(), request.getNroOrden(), null)) {
+        if (factorDAO.existeOrdenActivoEnCompetencia(competencia.getCodigo(), request.getNroOrden(), null)) {
             throw new ReglaNegocioException(
-                    "Ya existe un factor activo con el orden " + request.getNroOrden()
-                            + " en la competencia " + competencia.getNombre());
+                    "Ya existe un factor activo con ese número de orden para la competencia indicada.");
         }
 
-        Factor entidad = new Factor();
-        entidad.setCompetencia(competencia);
-        entidad.setCodigo(request.getCodigo());
-        entidad.setNombre(nombreNormalizado);
-        entidad.setDescripcion(descripcionNormalizada);
-        entidad.setNroOrden(request.getNroOrden());
-        entidad.setEstaActivo(true);
+        Factor factor = new Factor();
+        factor.setCompetencia(competencia);
+        factor.setCodigo(request.getCodigo());
+        factor.setNombre(nombreNormalizado);
+        factor.setDescripcion(normalizarTexto(request.getDescripcion()));
+        factor.setNroOrden(request.getNroOrden());
+        factor.setEstaActivo(true);
 
-        Factor guardado = factorDAO.guardar(entidad);
-        return aDTO(guardado);
+        Factor guardado = factorDAO.guardar(factor);
+        return mapearADTO(guardado);
     }
 
     @Transactional(readOnly = true)
     public List<FactorDTO> buscarFactoresPorCompetencia(Integer codigoCompetencia) {
-        Competencia competencia = gestorDeCompetencias
-                .obtenerCompetenciaActivaPorCodigo(codigoCompetencia);
-        return factorDAO.buscarPorCompetencia(competencia.getCodigo()).stream()
-                .map(this::aDTO)
+        gestorDeCompetencias.obtenerCompetenciaActivaPorCodigo(codigoCompetencia);
+        return factorDAO.buscarPorCompetencia(codigoCompetencia).stream()
+                .map(this::mapearADTO)
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public List<FactorDTO> buscarFactores(String filtroNombre, Integer codigoCompetencia) {
-        String nombreCompetencia = null;
+        List<Factor> encontrados;
+
         if (codigoCompetencia != null) {
-            nombreCompetencia = gestorDeCompetencias
-                    .obtenerCompetenciaActivaPorCodigo(codigoCompetencia)
-                    .getNombre();
+            // Valida competencia activa y filtra por código exacto para evitar cruces por LIKE en nombre
+            gestorDeCompetencias.obtenerCompetenciaActivaPorCodigo(codigoCompetencia);
+            List<Factor> deCompetencia = factorDAO.buscarPorCompetencia(codigoCompetencia);
+
+            if (filtroNombre != null && !filtroNombre.isBlank()) {
+                String filtroNorm = normalizarTexto(filtroNombre);
+                encontrados = deCompetencia.stream()
+                        .filter(f -> f.getNombre() != null
+                                && f.getNombre().toUpperCase(Locale.ROOT).contains(filtroNorm))
+                        .toList();
+            } else {
+                encontrados = deCompetencia;
+            }
+        } else {
+            encontrados = factorDAO.buscarPorFiltros(null, filtroNombre);
         }
-        return factorDAO.buscarPorFiltros(nombreCompetencia, filtroNombre).stream()
-                .map(this::aDTO)
+
+        return encontrados.stream()
+                .map(this::mapearADTO)
                 .toList();
     }
 
@@ -103,29 +110,32 @@ public class GestorDeFactores {
     public Factor obtenerFactor(Integer codigoFactor) {
         Factor factor = factorDAO.buscarPorCodigo(codigoFactor)
                 .orElseThrow(() -> new RecursoNoEncontradoException(
-                        "No existe un factor con el codigo " + codigoFactor));
-        if (!Boolean.TRUE.equals(factor.getEstaActivo())) {
-            throw new ReglaNegocioException(
-                    "El factor con codigo " + codigoFactor + " no se encuentra activo");
+                        "No se encontró el factor con código " + codigoFactor));
+        if (Boolean.FALSE.equals(factor.getEstaActivo())) {
+            throw new ReglaNegocioException("El factor se encuentra inactivo.");
         }
         return factor;
     }
 
-    private FactorDTO aDTO(Factor f) {
-        long cantPreguntas = (f.getIdFactor() != null)
+    private FactorDTO mapearADTO(Factor f) {
+        long cantidadPreguntas = f.getIdFactor() != null
                 ? factorDAO.contarPreguntasActivas(f.getIdFactor())
                 : 0L;
-        Competencia comp = f.getCompetencia();
+
         return FactorDTO.builder()
                 .idFactor(f.getIdFactor())
                 .codigo(f.getCodigo())
                 .nombre(f.getNombre())
                 .descripcion(f.getDescripcion())
-                .codigoCompetencia(comp != null ? comp.getCodigo() : null)
-                .nombreCompetencia(comp != null ? comp.getNombre() : null)
                 .nroOrden(f.getNroOrden())
-                .cantidadPreguntas(cantPreguntas)
                 .estaActivo(f.getEstaActivo())
+                .codigoCompetencia(f.getCompetencia() != null ? f.getCompetencia().getCodigo() : null)
+                .nombreCompetencia(f.getCompetencia() != null ? f.getCompetencia().getNombre() : null)
+                .cantidadPreguntas(cantidadPreguntas)
                 .build();
+    }
+
+    private String normalizarTexto(String texto) {
+        return texto.trim().toUpperCase(Locale.ROOT);
     }
 }

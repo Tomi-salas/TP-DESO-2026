@@ -181,26 +181,44 @@ class GestorDeFactoresTest {
     @Test
     void buscarFactores_debeFiltrarConYsinCodigoCompetencia() {
         Competencia comp = competenciaActiva();
-        Factor f = new Factor();
-        f.setIdFactor(2);
-        f.setCodigo(202);
-        f.setCompetencia(comp);
-        f.setNombre("ANALISIS");
-        f.setDescripcion("ANALISIS CRITICO");
-        f.setNroOrden(2);
-        f.setEstaActivo(true);
+        Factor f1 = new Factor();
+        f1.setIdFactor(2);
+        f1.setCodigo(202);
+        f1.setCompetencia(comp);
+        f1.setNombre("ANALISIS");
+        f1.setDescripcion("ANALISIS CRITICO");
+        f1.setNroOrden(2);
+        f1.setEstaActivo(true);
+
+        Factor f2 = new Factor();
+        f2.setIdFactor(3);
+        f2.setCodigo(203);
+        f2.setCompetencia(comp);
+        f2.setNombre("LIDERAZGO OPERATIVO");
+        f2.setDescripcion("DESC");
+        f2.setNroOrden(3);
+        f2.setEstaActivo(true);
 
         when(gestorDeCompetencias.obtenerCompetenciaActivaPorCodigo(101)).thenReturn(comp);
-        when(factorDAO.buscarPorFiltros("LIDERAZGO", "ANA")).thenReturn(List.of());
-        assertEquals(0, gestorDeFactores.buscarFactores("ANA", 101).size());
-
-        when(factorDAO.buscarPorFiltros(null, "ANA")).thenReturn(List.of(f));
+        when(factorDAO.buscarPorCompetencia(101)).thenReturn(List.of(f1, f2));
         when(factorDAO.contarPreguntasActivas(2)).thenReturn(1L);
+        when(factorDAO.contarPreguntasActivas(3)).thenReturn(0L);
+
+        // Con codigoCompetencia exacto + filtroNombre
+        List<FactorDTO> filtrados = gestorDeFactores.buscarFactores("ana", 101);
+        assertEquals(1, filtrados.size());
+        assertEquals("ANALISIS", filtrados.getFirst().getNombre());
+
+        // Con codigoCompetencia exacto sin filtroNombre
+        List<FactorDTO> todosDeComp = gestorDeFactores.buscarFactores(null, 101);
+        assertEquals(2, todosDeComp.size());
+
+        // Sin codigoCompetencia (usa buscarPorFiltros)
+        when(factorDAO.buscarPorFiltros(null, "ANA")).thenReturn(List.of(f1));
         List<FactorDTO> sinComp = gestorDeFactores.buscarFactores("ANA", null);
         assertEquals(1, sinComp.size());
         assertEquals(1L, sinComp.getFirst().getCantidadPreguntas());
     }
-
     @Test
     void obtenerFactor_debeRetornarFactorActivoOLanzarExcepciones() {
         when(factorDAO.buscarPorCodigo(999)).thenReturn(Optional.empty());

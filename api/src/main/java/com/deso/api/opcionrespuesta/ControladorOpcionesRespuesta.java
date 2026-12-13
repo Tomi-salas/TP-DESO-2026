@@ -1,5 +1,7 @@
 package com.deso.api.opcionrespuesta;
 
+import com.deso.api.opcionrespuesta.dto.OpcionRespuestaDTO;
+import com.deso.api.opcionrespuesta.dto.OpcionRespuestaRequestDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

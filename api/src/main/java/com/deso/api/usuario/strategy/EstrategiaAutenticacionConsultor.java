@@ -1,6 +1,14 @@
-package com.deso.api.usuario;
+package com.deso.api.usuario.strategy;
 
 import com.deso.api.excepciones.AutenticacionFallidaException;
+import com.deso.api.usuario.Consultor;
+import com.deso.api.usuario.IUsuarioDAO;
+import com.deso.api.usuario.TipoDeLogueo;
+import com.deso.api.usuario.Usuario;
+import com.deso.api.usuario.adapter.IAdaptadorLDAP;
+import com.deso.api.usuario.dto.CredencialesAutenticacion;
+import com.deso.api.usuario.dto.RespuestaAutenticacionDTO;
+import com.deso.api.usuario.dto.SolicitudIngresoConsultorDTO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;

@@ -120,8 +120,10 @@ export default function PuestosPage() {
 
   useEffect(() => {
     if (sesion?.rol !== "CANDIDATO") {
-      cargarCatalogos();
-      cargarPuestos();
+      void Promise.resolve().then(() => {
+        void cargarCatalogos();
+        void cargarPuestos();
+      });
     }
   }, [sesion?.rol, cargarCatalogos, cargarPuestos]);
 

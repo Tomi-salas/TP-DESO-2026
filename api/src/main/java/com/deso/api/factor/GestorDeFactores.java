@@ -5,6 +5,8 @@ import com.deso.api.competencia.Competencia;
 import com.deso.api.competencia.GestorDeCompetencias;
 import com.deso.api.excepciones.RecursoNoEncontradoException;
 import com.deso.api.excepciones.ReglaNegocioException;
+import com.deso.api.factor.dto.FactorDTO;
+import com.deso.api.factor.dto.FactorRequestDTO;
 import java.util.List;
 import java.util.Locale;
 import org.springframework.stereotype.Service;

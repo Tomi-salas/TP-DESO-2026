@@ -1,4 +1,4 @@
-package com.deso.api.puesto;
+package com.deso.api.puesto.dto;
 
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;

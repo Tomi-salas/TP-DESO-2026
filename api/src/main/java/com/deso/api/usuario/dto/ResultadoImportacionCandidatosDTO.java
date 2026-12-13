@@ -1,4 +1,4 @@
-package com.deso.api.usuario;
+package com.deso.api.usuario.dto;
 
 import java.util.List;
 import lombok.AllArgsConstructor;

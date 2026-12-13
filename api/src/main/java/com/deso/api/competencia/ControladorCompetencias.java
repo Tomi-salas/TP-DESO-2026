@@ -1,5 +1,7 @@
 package com.deso.api.competencia;
 
+import com.deso.api.competencia.dto.CompetenciaDTO;
+import com.deso.api.competencia.dto.CompetenciaRequestDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

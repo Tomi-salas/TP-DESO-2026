@@ -12,6 +12,8 @@ import static org.mockito.Mockito.when;
 
 import com.deso.api.auditoria.GestorDeAuditoria;
 import com.deso.api.excepciones.ReglaNegocioException;
+import com.deso.api.usuario.dto.CandidatoDTO;
+import com.deso.api.usuario.dto.ResultadoImportacionCandidatosDTO;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;

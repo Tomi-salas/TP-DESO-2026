@@ -1,5 +1,7 @@
 package com.deso.api.puesto;
 
+import com.deso.api.puesto.dto.PuestoDTO;
+import com.deso.api.puesto.dto.SolicitudAltaPuestoDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

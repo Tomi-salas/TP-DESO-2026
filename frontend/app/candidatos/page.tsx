@@ -69,7 +69,7 @@ export default function CandidatosPage() {
 
   useEffect(() => {
     if (sesion?.rol !== "CANDIDATO") {
-      cargarCandidatos();
+      void Promise.resolve().then(() => cargarCandidatos());
     }
   }, [sesion?.rol, cargarCandidatos]);
 

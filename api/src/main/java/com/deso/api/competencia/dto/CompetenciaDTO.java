@@ -1,22 +1,22 @@
-package com.deso.api.puesto;
+package com.deso.api.competencia.dto;
 
-import java.util.List;
+import com.deso.api.competencia.TipoCompetencia;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 @Data
-@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class PuestoDTO {
+@Builder
+public class CompetenciaDTO {
 
-    private Integer idPuesto;
+    private Integer idCompetencia;
     private Integer codigo;
     private String nombre;
-    private String nombreEmpresa;
     private String descripcion;
+    private TipoCompetencia tipo;
     private Boolean estaActivo;
-    private List<CompetenciaPuestoDTO> competencias;
 }

@@ -86,6 +86,16 @@ function CompletarCuestionarioContent() {
     })();
   }, [legajoParam, procesarCuestionarioRecibido]);
 
+  const forzarCierrePorExpiracion = useCallback(async (idCuestionario: number) => {
+    try {
+      const cerrado = await finalizarCuestionarioPorTiempo(idCuestionario);
+      setCuestionario(cerrado);
+      setVista("FINALIZADO");
+    } catch {
+      setVista("FINALIZADO");
+    }
+  }, []);
+
   // Cronómetro regresivo en vivo durante la resolución de bloques
   useEffect(() => {
     if (vista !== "BLOQUE" || !bloqueActual) return;
@@ -105,17 +115,7 @@ function CompletarCuestionarioContent() {
     }, 1000);
 
     return () => window.clearInterval(timer);
-  }, [vista, bloqueActual]);
-
-  async function forzarCierrePorExpiracion(idCuestionario: number) {
-    try {
-      const cerrado = await finalizarCuestionarioPorTiempo(idCuestionario);
-      setCuestionario(cerrado);
-      setVista("FINALIZADO");
-    } catch {
-      setVista("FINALIZADO");
-    }
-  }
+  }, [vista, bloqueActual, forzarCierrePorExpiracion]);
 
   async function manejarIngresoCandidato(e: React.FormEvent) {
     e.preventDefault();

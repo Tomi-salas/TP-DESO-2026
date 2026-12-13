@@ -1,4 +1,4 @@
-package com.deso.api.opcionrespuesta;
+package com.deso.api.opcionrespuesta.dto;
 
 import java.util.ArrayList;
 import java.util.List;

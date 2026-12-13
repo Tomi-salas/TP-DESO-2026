@@ -1,5 +1,8 @@
 package com.deso.api.usuario;
 
+import com.deso.api.usuario.dto.RespuestaAutenticacionDTO;
+import com.deso.api.usuario.dto.SolicitudIngresoCandidatoDTO;
+import com.deso.api.usuario.dto.SolicitudIngresoConsultorDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

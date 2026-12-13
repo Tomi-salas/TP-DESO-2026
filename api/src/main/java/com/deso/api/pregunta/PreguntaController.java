@@ -1,8 +1,8 @@
 package com.deso.api.pregunta;
 
-import com.deso.api.competencia.CompetenciaDTO;
-import com.deso.api.factor.FactorDTO;
-import com.deso.api.opcionrespuesta.OpcionRespuestaDTO;
+import com.deso.api.competencia.dto.CompetenciaDTO;
+import com.deso.api.factor.dto.FactorDTO;
+import com.deso.api.opcionrespuesta.dto.OpcionRespuestaDTO;
 import com.deso.api.pregunta.dto.OperacionPreguntaResponseDTO;
 import com.deso.api.pregunta.dto.PreguntaDTO;
 import com.deso.api.pregunta.dto.PreguntaRequestDTO;

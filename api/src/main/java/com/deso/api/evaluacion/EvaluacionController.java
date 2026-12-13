@@ -1,6 +1,6 @@
 package com.deso.api.evaluacion;
 
-import com.deso.api.competencia.CompetenciaDTO;
+import com.deso.api.competencia.dto.CompetenciaDTO;
 import com.deso.api.evaluacion.dto.CandidatoParaEvaluarDTO;
 import com.deso.api.evaluacion.dto.ClavesCandidatoDTO;
 import com.deso.api.evaluacion.dto.EvaluacionCreadaDTO;

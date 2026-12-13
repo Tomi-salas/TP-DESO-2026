@@ -1,6 +1,8 @@
 package com.deso.api.competencia;
 
 import com.deso.api.auditoria.GestorDeAuditoria;
+import com.deso.api.competencia.dto.CompetenciaDTO;
+import com.deso.api.competencia.dto.CompetenciaRequestDTO;
 import com.deso.api.excepciones.RecursoNoEncontradoException;
 import com.deso.api.excepciones.ReglaNegocioException;
 import java.util.List;

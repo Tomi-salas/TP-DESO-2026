@@ -1,5 +1,7 @@
 package com.deso.api.usuario;
 
+import com.deso.api.usuario.dto.CandidatoDTO;
+import com.deso.api.usuario.dto.ResultadoImportacionCandidatosDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;

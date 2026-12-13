@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ApiError,
+  EVENTO_SESION,
   SesionUsuario,
   autenticarCandidato,
   autenticarConsultor,
@@ -32,7 +33,14 @@ export default function IngresoPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    setSesionActual(obtenerSesion());
+    const sincronizar = () => setSesionActual(obtenerSesion());
+    sincronizar();
+    window.addEventListener(EVENTO_SESION, sincronizar);
+    window.addEventListener("storage", sincronizar);
+    return () => {
+      window.removeEventListener(EVENTO_SESION, sincronizar);
+      window.removeEventListener("storage", sincronizar);
+    };
   }, []);
 
   const cambiarModo = (nuevoModo: ModoIngreso) => {

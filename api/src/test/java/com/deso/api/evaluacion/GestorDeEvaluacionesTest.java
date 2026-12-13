@@ -14,8 +14,8 @@ import static org.mockito.Mockito.when;
 
 import com.deso.api.auditoria.GestorDeAuditoria;
 import com.deso.api.competencia.Competencia;
-import com.deso.api.competencia.CompetenciaDTO;
 import com.deso.api.competencia.TipoCompetencia;
+import com.deso.api.competencia.dto.CompetenciaDTO;
 import com.deso.api.configuracion.ConfiguracionSistema;
 import com.deso.api.configuracion.IConfiguracionDAO;
 import com.deso.api.cuestionario.Cuestionario;

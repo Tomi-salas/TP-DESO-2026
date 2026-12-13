@@ -1,5 +1,7 @@
 package com.deso.api.factor;
 
+import com.deso.api.factor.dto.FactorDTO;
+import com.deso.api.factor.dto.FactorRequestDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

@@ -1,4 +1,6 @@
-package com.deso.api.factor;
+package com.deso.api.competencia.dto;
+
+import com.deso.api.competencia.TipoCompetencia;
 
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -13,26 +15,22 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class FactorRequestDTO {
+public class CompetenciaRequestDTO {
 
     @NotNull(message = "El codigo de la competencia es obligatorio")
-    private Integer codigoCompetencia;
-
-    @NotNull(message = "El codigo del factor es obligatorio")
-    @Min(value = 1, message = "El codigo del factor debe ser mayor a 0")
+    @Min(value = 1, message = "El codigo de la competencia debe ser mayor a 0")
     private Integer codigo;
 
-    @NotBlank(message = "El nombre del factor es obligatorio")
+    @NotBlank(message = "El nombre de la competencia es obligatorio")
     @Size(max = 100, message = "El nombre no puede superar los 100 caracteres")
     private String nombre;
 
-    @NotBlank(message = "La descripcion del factor es obligatoria")
+    @NotBlank(message = "La descripcion de la competencia es obligatoria")
     @Size(max = 500, message = "La descripcion no puede superar los 500 caracteres")
     private String descripcion;
 
-    @NotNull(message = "El numero de orden es obligatorio")
-    @Min(value = 1, message = "El numero de orden debe ser mayor a 0")
-    private Integer nroOrden;
+    @Builder.Default
+    private TipoCompetencia tipo = TipoCompetencia.TECNICA;
 
     private Integer idUsuario;
 }

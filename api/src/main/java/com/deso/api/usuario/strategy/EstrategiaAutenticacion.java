@@ -1,4 +1,8 @@
-package com.deso.api.usuario;
+package com.deso.api.usuario.strategy;
+
+import com.deso.api.usuario.TipoDeLogueo;
+import com.deso.api.usuario.dto.CredencialesAutenticacion;
+import com.deso.api.usuario.dto.RespuestaAutenticacionDTO;
 
 /**
  * Interfaz del patrón Strategy para autenticar usuarios según su {@link TipoDeLogueo}.

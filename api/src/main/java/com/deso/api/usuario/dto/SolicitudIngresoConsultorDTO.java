@@ -1,4 +1,4 @@
-package com.deso.api.usuario;
+package com.deso.api.usuario.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;

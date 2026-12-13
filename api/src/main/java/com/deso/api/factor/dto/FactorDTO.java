@@ -1,4 +1,4 @@
-package com.deso.api.competencia;
+package com.deso.api.factor.dto;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -9,12 +9,15 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class CompetenciaDTO {
+public class FactorDTO {
 
-    private Integer idCompetencia;
+    private Integer idFactor;
     private Integer codigo;
     private String nombre;
     private String descripcion;
-    private TipoCompetencia tipo;
+    private Integer codigoCompetencia;
+    private String nombreCompetencia;
+    private Integer nroOrden;
+    private Long cantidadPreguntas;
     private Boolean estaActivo;
 }

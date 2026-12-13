@@ -1,23 +1,22 @@
-package com.deso.api.factor;
+package com.deso.api.puesto.dto;
 
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 @Data
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
-public class FactorDTO {
+public class PuestoDTO {
 
-    private Integer idFactor;
+    private Integer idPuesto;
     private Integer codigo;
     private String nombre;
+    private String nombreEmpresa;
     private String descripcion;
-    private Integer codigoCompetencia;
-    private String nombreCompetencia;
-    private Integer nroOrden;
-    private Long cantidadPreguntas;
     private Boolean estaActivo;
+    private List<CompetenciaPuestoDTO> competencias;
 }

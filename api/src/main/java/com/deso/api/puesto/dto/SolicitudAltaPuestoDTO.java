@@ -1,4 +1,4 @@
-package com.deso.api.puesto;
+package com.deso.api.puesto.dto;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;

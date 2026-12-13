@@ -2,6 +2,8 @@ package com.deso.api.usuario;
 
 import com.deso.api.auditoria.GestorDeAuditoria;
 import com.deso.api.excepciones.ReglaNegocioException;
+import com.deso.api.usuario.dto.CandidatoDTO;
+import com.deso.api.usuario.dto.ResultadoImportacionCandidatosDTO;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;

@@ -1,4 +1,4 @@
-package com.deso.api.puesto;
+package com.deso.api.puesto.dto;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;

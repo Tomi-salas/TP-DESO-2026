@@ -1,4 +1,4 @@
-package com.deso.api.opcionrespuesta;
+package com.deso.api.opcionrespuesta.dto;
 
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;

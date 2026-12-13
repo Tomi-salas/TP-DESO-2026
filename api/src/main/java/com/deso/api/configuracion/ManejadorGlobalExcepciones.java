@@ -1,41 +1,31 @@
 package com.deso.api.configuracion;
 
+import com.deso.api.excepciones.ApiErrorResponse;
+import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDateTime;
-import java.util.LinkedHashMap;
-import java.util.Map;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.validation.FieldError;
-import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice
+@Order(Ordered.HIGHEST_PRECEDENCE)
 public class ManejadorGlobalExcepciones {
 
     @ExceptionHandler(ExcepcionApi.class)
-    public ResponseEntity<ErrorRespuestaDTO> manejarExcepcionApi(ExcepcionApi ex) {
-        return construirRespuesta(ex.getEstado(), ex.getMessage(), null);
-    }
-
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ErrorRespuestaDTO> manejarValidacion(MethodArgumentNotValidException ex) {
-        Map<String, String> errores = new LinkedHashMap<>();
-        for (FieldError error : ex.getBindingResult().getFieldErrors()) {
-            errores.put(error.getField(), error.getDefaultMessage());
-        }
-        return construirRespuesta(HttpStatus.BAD_REQUEST, "Error de validación en los datos enviados", errores);
-    }
-
-    private ResponseEntity<ErrorRespuestaDTO> construirRespuesta(
-            HttpStatus estado, String mensaje, Map<String, String> detalles) {
-        ErrorRespuestaDTO cuerpo = ErrorRespuestaDTO.builder()
+    public ResponseEntity<ApiErrorResponse> manejarExcepcionApi(
+            ExcepcionApi ex, HttpServletRequest request) {
+        HttpStatus status = ex.getEstado();
+        ApiErrorResponse body = ApiErrorResponse.builder()
                 .timestamp(LocalDateTime.now())
-                .status(estado.value())
-                .error(estado.getReasonPhrase())
-                .mensaje(mensaje)
-                .detalles(detalles)
+                .status(status.value())
+                .error(status.getReasonPhrase())
+                .message(ex.getMessage())
+                .path(request != null ? request.getRequestURI() : null)
+                .fieldErrors(null)
                 .build();
-        return ResponseEntity.status(estado).body(cuerpo);
+        return ResponseEntity.status(status).body(body);
     }
 }

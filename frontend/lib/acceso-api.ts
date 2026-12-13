@@ -2,6 +2,7 @@ export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
 
 const CLAVE_SESION = "capital_humano_sesion";
+const CLAVE_SESION_LEGACY = "capitalhumano_usuario";
 export const EVENTO_SESION = "capital-humano-sesion-cambio";
 
 export type RolUsuario = "CONSULTOR" | "CANDIDATO";
@@ -94,7 +95,9 @@ export async function autenticarCandidato(payload: {
 export function obtenerSesion(): SesionUsuario | null {
   if (typeof window === "undefined") return null;
   try {
-    const raw = window.localStorage.getItem(CLAVE_SESION);
+    const raw =
+      window.localStorage.getItem(CLAVE_SESION) ??
+      window.localStorage.getItem(CLAVE_SESION_LEGACY);
     if (!raw) return null;
     return JSON.parse(raw) as SesionUsuario;
   } catch {
@@ -104,12 +107,15 @@ export function obtenerSesion(): SesionUsuario | null {
 
 export function guardarSesion(sesion: SesionUsuario): void {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(CLAVE_SESION, JSON.stringify(sesion));
+  const serializada = JSON.stringify(sesion);
+  window.localStorage.setItem(CLAVE_SESION, serializada);
+  window.localStorage.setItem(CLAVE_SESION_LEGACY, serializada);
   window.dispatchEvent(new Event(EVENTO_SESION));
 }
 
 export function cerrarSesion(): void {
   if (typeof window === "undefined") return;
   window.localStorage.removeItem(CLAVE_SESION);
+  window.localStorage.removeItem(CLAVE_SESION_LEGACY);
   window.dispatchEvent(new Event(EVENTO_SESION));
 }

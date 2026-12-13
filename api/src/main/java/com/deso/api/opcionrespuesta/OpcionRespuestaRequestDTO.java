@@ -17,7 +17,6 @@ import lombok.NoArgsConstructor;
 @Builder
 public class OpcionRespuestaRequestDTO {
 
-    @NotBlank(message = "El nombre de la opcion de respuesta es obligatorio")
     @Size(max = 100, message = "El nombre no puede superar los 100 caracteres")
     private String nombre;
 
@@ -30,4 +29,6 @@ public class OpcionRespuestaRequestDTO {
     @Builder.Default
     private List<@NotNull(message = "Cada item de respuesta es obligatorio") @Valid ItemOpcionDTO> items =
             new ArrayList<>();
+
+    private Integer idUsuario;
 }

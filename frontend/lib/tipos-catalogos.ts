@@ -5,6 +5,7 @@ export interface SolicitudCompetenciaDTO {
     nombre: string;
     descripcion: string;
     tipo: TipoCompetencia;
+    idUsuario?: number | null;
 }
 
 export interface CompetenciaDTO {
@@ -22,6 +23,7 @@ export interface SolicitudFactorDTO {
     nombre: string;
     descripcion: string;
     nroOrden: number;
+    idUsuario?: number | null;
 }
 
 export interface FactorDTO {
@@ -43,9 +45,10 @@ export interface ItemOpcionDTO {
 }
 
 export interface SolicitudOpcionRespuestaDTO {
-    nombre: string;
+    nombre?: string;
     descripcion: string;
     items: ItemOpcionDTO[];
+    idUsuario?: number | null;
 }
 
 export interface OpcionRespuestaDTO {
@@ -59,10 +62,12 @@ export interface OpcionRespuestaDTO {
 }
 
 export interface RespuestaErrorApi {
-    fechaHora: string;
-    estadoHttp: number;
-    motivo: string;
-    mensaje: string;
-    ruta: string;
-    erroresPorCampo: Record<string, string> | null;
+    timestamp?: string;
+    status?: number;
+    error?: string;
+    message?: string;
+    path?: string;
+    fieldErrors?: Record<string, string> | null;
+    mensaje?: string;
+    erroresPorCampo?: Record<string, string> | null;
 }

@@ -55,6 +55,21 @@ export default function BarraNavegacion() {
         },
         { href: "/puestos", basePath: "/puestos", label: "Puestos (CU09)" },
         {
+          href: "/competencias",
+          basePath: "/competencias",
+          label: "Competencias (CU13)",
+        },
+        {
+          href: "/factores",
+          basePath: "/factores",
+          label: "Factores (CU17)",
+        },
+        {
+          href: "/opciones-respuesta",
+          basePath: "/opciones-respuesta",
+          label: "Opciones (CU24/29)",
+        },
+        {
           href: "/preguntas",
           basePath: "/preguntas",
           label: "Preguntas (CU20-23)",

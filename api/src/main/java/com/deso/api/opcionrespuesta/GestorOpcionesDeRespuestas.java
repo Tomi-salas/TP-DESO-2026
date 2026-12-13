@@ -1,5 +1,6 @@
 package com.deso.api.opcionrespuesta;
 
+import com.deso.api.auditoria.GestorDeAuditoria;
 import com.deso.api.excepciones.RecursoNoEncontradoException;
 import com.deso.api.excepciones.ReglaNegocioException;
 import java.util.ArrayList;
@@ -13,13 +14,20 @@ import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Gestor de lógica de negocio para Opciones de Respuesta (CU24, CU29, CU30 y CU31).
+ */
 @Service
 public class GestorOpcionesDeRespuestas {
 
     private final IOpcionRespuestaDAO opcionRespuestaDAO;
+    private final GestorDeAuditoria gestorDeAuditoria;
 
-    public GestorOpcionesDeRespuestas(IOpcionRespuestaDAO opcionRespuestaDAO) {
+    public GestorOpcionesDeRespuestas(
+            IOpcionRespuestaDAO opcionRespuestaDAO,
+            GestorDeAuditoria gestorDeAuditoria) {
         this.opcionRespuestaDAO = opcionRespuestaDAO;
+        this.gestorDeAuditoria = gestorDeAuditoria;
     }
 
     @Transactional
@@ -47,6 +55,11 @@ public class GestorOpcionesDeRespuestas {
         }
 
         OpcionRespuesta guardada = opcionRespuestaDAO.guardar(entidad);
+        gestorDeAuditoria.registrar(
+                request.getIdUsuario(),
+                "ALTA",
+                "OpcionDeRespuesta",
+                guardada.getIdOpcionRespuesta());
         return mapearADTO(guardada);
     }
 
@@ -77,18 +90,31 @@ public class GestorOpcionesDeRespuestas {
         }
 
         OpcionRespuesta actualizada = opcionRespuestaDAO.modificar(existente);
+        gestorDeAuditoria.registrar(
+                request.getIdUsuario(),
+                "MODIFICACION",
+                "OpcionDeRespuesta",
+                actualizada.getIdOpcionRespuesta());
         return mapearADTO(actualizada);
     }
 
     @Transactional
     public void darDeBajaOpcion(Integer idOpcionRespuesta) {
+        darDeBajaOpcion(idOpcionRespuesta, null);
+    }
+
+    @Transactional
+    public void darDeBajaOpcion(Integer idOpcionRespuesta, Integer idUsuario) {
         OpcionRespuesta existente = obtenerOpcionDeRespuesta(idOpcionRespuesta);
         if (Boolean.TRUE.equals(opcionRespuestaDAO.estaEnUso(idOpcionRespuesta))) {
             throw new ReglaNegocioException(
-                    "No se puede dar de baja la opción de respuesta porque está en uso.");
+                    "La opción de respuesta " + existente.getNombre()
+                            + " está siendo usada en la base de datos y no puede eliminarse");
         }
         opcionRespuestaDAO.eliminar(idOpcionRespuesta);
         existente.setEstaActiva(false);
+        gestorDeAuditoria.registrar(
+                idUsuario, "BAJA", "OpcionDeRespuesta", idOpcionRespuesta);
     }
 
     @Transactional(readOnly = true)

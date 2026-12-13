@@ -8,6 +8,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.deso.api.auditoria.GestorDeAuditoria;
 import com.deso.api.excepciones.RecursoNoEncontradoException;
 import com.deso.api.excepciones.ReglaNegocioException;
 import java.util.ArrayList;
@@ -24,6 +25,9 @@ class GestorOpcionesDeRespuestasTest {
 
     @Mock
     private IOpcionRespuestaDAO opcionRespuestaDAO;
+
+    @Mock
+    private GestorDeAuditoria gestorDeAuditoria;
 
     @InjectMocks
     private GestorOpcionesDeRespuestas gestor;
@@ -65,6 +69,7 @@ class GestorOpcionesDeRespuestasTest {
         assertEquals("NUNCA", dto.getItems().getFirst().getDescripcion());
         assertEquals(true, dto.getEstaActiva());
         verify(opcionRespuestaDAO).guardar(any(OpcionRespuesta.class));
+        verify(gestorDeAuditoria).registrar(null, "ALTA", "OpcionDeRespuesta", 1);
     }
 
     @Test
@@ -246,6 +251,7 @@ class GestorOpcionesDeRespuestasTest {
 
         gestor.darDeBajaOpcion(6);
         verify(opcionRespuestaDAO).eliminar(6);
+        verify(gestorDeAuditoria).registrar(null, "BAJA", "OpcionDeRespuesta", 6);
     }
 
     @Test

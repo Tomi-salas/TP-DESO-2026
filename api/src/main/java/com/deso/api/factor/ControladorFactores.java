@@ -1,5 +1,7 @@
 package com.deso.api.factor;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -12,8 +14,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * Controlador REST para consulta y alta de Factores asociados a Competencias (CU16 y CU17).
+ */
 @RestController
 @RequestMapping("/api/factores")
+@Tag(name = "Factores (CU16 / CU17)", description = "Búsqueda de factores activos por competencia/nombre y alta de nuevos factores")
 public class ControladorFactores {
 
     private final GestorDeFactores gestorDeFactores;
@@ -23,6 +29,7 @@ public class ControladorFactores {
     }
 
     @GetMapping
+    @Operation(summary = "CU16 - Listar factores activos filtrando opcionalmente por nombre y código de competencia")
     public ResponseEntity<List<FactorDTO>> listarFactores(
             @RequestParam(required = false) String nombre,
             @RequestParam(required = false) Integer codigoCompetencia) {
@@ -30,6 +37,7 @@ public class ControladorFactores {
     }
 
     @GetMapping("/competencia/{codigoCompetencia}")
+    @Operation(summary = "Listar los factores activos pertenecientes a una competencia")
     public ResponseEntity<List<FactorDTO>> listarPorCompetencia(
             @PathVariable Integer codigoCompetencia) {
         return ResponseEntity.ok(
@@ -37,6 +45,7 @@ public class ControladorFactores {
     }
 
     @PostMapping
+    @Operation(summary = "CU17 - Dar de alta un nuevo factor con auditoría")
     public ResponseEntity<FactorDTO> darDeAlta(
             @Valid @RequestBody FactorRequestDTO solicitud) {
         FactorDTO creado = gestorDeFactores.darDeAltaFactor(solicitud);

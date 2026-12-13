@@ -9,6 +9,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.deso.api.auditoria.GestorDeAuditoria;
 import com.deso.api.excepciones.RecursoNoEncontradoException;
 import com.deso.api.excepciones.ReglaNegocioException;
 import java.util.List;
@@ -24,6 +25,9 @@ class GestorDeCompetenciasTest {
 
     @Mock
     private ICompetenciaDAO competenciaDAO;
+
+    @Mock
+    private GestorDeAuditoria gestorDeAuditoria;
 
     @InjectMocks
     private GestorDeCompetencias gestorDeCompetencias;
@@ -55,6 +59,7 @@ class GestorDeCompetenciasTest {
         assertEquals(TipoCompetencia.TECNICA, resultado.getTipo());
         assertTrue(Boolean.TRUE.equals(resultado.getEstaActivo()));
         verify(competenciaDAO).guardar(any(Competencia.class));
+        verify(gestorDeAuditoria).registrar(null, "ALTA", "Competencia", 1);
     }
 
     @Test

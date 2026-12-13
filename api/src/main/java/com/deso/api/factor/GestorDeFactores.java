@@ -1,5 +1,6 @@
 package com.deso.api.factor;
 
+import com.deso.api.auditoria.GestorDeAuditoria;
 import com.deso.api.competencia.Competencia;
 import com.deso.api.competencia.GestorDeCompetencias;
 import com.deso.api.excepciones.RecursoNoEncontradoException;
@@ -9,15 +10,23 @@ import java.util.Locale;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Gestor de lógica de negocio para la administración y consulta de Factores (CU16 / CU17).
+ */
 @Service
 public class GestorDeFactores {
 
     private final IFactorDAO factorDAO;
     private final GestorDeCompetencias gestorDeCompetencias;
+    private final GestorDeAuditoria gestorDeAuditoria;
 
-    public GestorDeFactores(IFactorDAO factorDAO, GestorDeCompetencias gestorDeCompetencias) {
+    public GestorDeFactores(
+            IFactorDAO factorDAO,
+            GestorDeCompetencias gestorDeCompetencias,
+            GestorDeAuditoria gestorDeAuditoria) {
         this.factorDAO = factorDAO;
         this.gestorDeCompetencias = gestorDeCompetencias;
+        this.gestorDeAuditoria = gestorDeAuditoria;
     }
 
     @Transactional
@@ -68,6 +77,8 @@ public class GestorDeFactores {
         factor.setEstaActivo(true);
 
         Factor guardado = factorDAO.guardar(factor);
+        gestorDeAuditoria.registrar(
+                request.getIdUsuario(), "ALTA", "Factor", guardado.getIdFactor());
         return mapearADTO(guardado);
     }
 

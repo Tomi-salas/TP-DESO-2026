@@ -116,6 +116,69 @@ export default function Home() {
               </Link>
 
               <Link
+                href="/competencias"
+                className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-6 transition-all hover:border-sky-500 hover:bg-white hover:shadow-md"
+              >
+                <div>
+                  <span className="text-xs font-bold uppercase tracking-wider text-sky-700">
+                    CU 12–13 · Consultor
+                  </span>
+                  <h2 className="mt-1.5 text-lg font-bold text-slate-900 group-hover:text-sky-700">
+                    Catálogo de Competencias
+                  </h2>
+                  <p className="mt-2 text-sm text-slate-600">
+                    Consulta de competencias activas y alta de nuevas
+                    competencias técnicas o actitudinales con auditoría.
+                  </p>
+                </div>
+                <span className="mt-5 inline-flex items-center text-sm font-semibold text-sky-700">
+                  Gestionar competencias →
+                </span>
+              </Link>
+
+              <Link
+                href="/factores"
+                className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-6 transition-all hover:border-sky-500 hover:bg-white hover:shadow-md"
+              >
+                <div>
+                  <span className="text-xs font-bold uppercase tracking-wider text-sky-700">
+                    CU 16–17 · Consultor
+                  </span>
+                  <h2 className="mt-1.5 text-lg font-bold text-slate-900 group-hover:text-sky-700">
+                    Catálogo de Factores
+                  </h2>
+                  <p className="mt-2 text-sm text-slate-600">
+                    Consulta filtrada por competencia y nombre, y alta de
+                    factores con control de orden dentro de cada competencia.
+                  </p>
+                </div>
+                <span className="mt-5 inline-flex items-center text-sm font-semibold text-sky-700">
+                  Gestionar factores →
+                </span>
+              </Link>
+
+              <Link
+                href="/opciones-respuesta"
+                className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-6 transition-all hover:border-sky-500 hover:bg-white hover:shadow-md"
+              >
+                <div>
+                  <span className="text-xs font-bold uppercase tracking-wider text-sky-700">
+                    CU 24 / 29–31 · Consultor
+                  </span>
+                  <h2 className="mt-1.5 text-lg font-bold text-slate-900 group-hover:text-sky-700">
+                    Opciones de Respuesta
+                  </h2>
+                  <p className="mt-2 text-sm text-slate-600">
+                    Búsqueda, alta, modificación y baja lógica de escalas de
+                    opciones de respuesta con ordenamiento consecutivo de ítems.
+                  </p>
+                </div>
+                <span className="mt-5 inline-flex items-center text-sm font-semibold text-sky-700">
+                  Gestionar opciones →
+                </span>
+              </Link>
+
+              <Link
                 href="/preguntas"
                 className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-6 transition-all hover:border-sky-500 hover:bg-white hover:shadow-md"
               >

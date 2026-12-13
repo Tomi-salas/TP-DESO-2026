@@ -194,7 +194,7 @@ class GestorAutenticacionTest {
         );
         assertEquals(EstadoCuestionario.INCOMPLETO, cuestionarioAgotado.getEstado());
         assertNotNull(cuestionarioAgotado.getFechaHoraCambioEstado());
-        verify(cuestionarioDAO).guardar(cuestionarioAgotado);
+        verify(cuestionarioDAO).modificar(cuestionarioAgotado);
     }
 
     @Test

@@ -1,8 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { AlertaErrorApi } from "@/components/AlertaErrorApi";
+import {
+    EVENTO_SESION,
+    SesionUsuario,
+    obtenerSesion,
+} from "@/lib/acceso-api";
 import {
     eliminarOpcionRespuesta,
     listarOpcionesRespuesta,
@@ -17,15 +22,19 @@ interface ItemBorrador {
     descripcion: string;
 }
 
-function crearBorradorVacio(prefijo: string): ItemBorrador {
-    return {
-        claveLocal: `${prefijo}-${Math.random().toString(36).slice(2, 9)}`,
-        idItemOpcion: null,
-        descripcion: "",
-    };
-}
-
 export default function PaginaOpcionesRespuesta() {
+    const contadorClaveRef = useRef(3);
+
+    function crearBorradorVacio(prefijo: string): ItemBorrador {
+        const nro = contadorClaveRef.current++;
+        return {
+            claveLocal: `${prefijo}-${nro}`,
+            idItemOpcion: null,
+            descripcion: "",
+        };
+    }
+
+    const [sesion, setSesion] = useState<SesionUsuario | null>(null);
     const [opciones, setOpciones] = useState<OpcionRespuestaDTO[]>([]);
     const [filtroNombre, setFiltroNombre] = useState("");
     const [cargandoLista, setCargandoLista] = useState(true);
@@ -41,8 +50,8 @@ export default function PaginaOpcionesRespuesta() {
     const [nombre, setNombre] = useState("");
     const [descripcion, setDescripcion] = useState("");
     const [itemsBorrador, setItemsBorrador] = useState<ItemBorrador[]>([
-        crearBorradorVacio("ini"),
-        crearBorradorVacio("ini"),
+        { claveLocal: "ini-1", idItemOpcion: null, descripcion: "" },
+        { claveLocal: "ini-2", idItemOpcion: null, descripcion: "" },
     ]);
 
     const [guardando, setGuardando] = useState(false);
@@ -69,6 +78,18 @@ export default function PaginaOpcionesRespuesta() {
     }, []);
 
     useEffect(() => {
+        const sincronizar = () => setSesion(obtenerSesion());
+        sincronizar();
+        window.addEventListener(EVENTO_SESION, sincronizar);
+        window.addEventListener("storage", sincronizar);
+        return () => {
+            window.removeEventListener(EVENTO_SESION, sincronizar);
+            window.removeEventListener("storage", sincronizar);
+        };
+    }, []);
+
+    useEffect(() => {
+        if (sesion?.rol === "CANDIDATO") return;
         let cancelado = false;
 
         listarOpcionesRespuesta()
@@ -90,7 +111,7 @@ export default function PaginaOpcionesRespuesta() {
         return () => {
             cancelado = true;
         };
-    }, []);
+    }, [sesion?.rol]);
 
     function limpiarCamposAlta() {
         setNombre("");
@@ -238,6 +259,7 @@ export default function PaginaOpcionesRespuesta() {
                     nombre: nombre.trim().toUpperCase(),
                     descripcion: descripcion.trim().toUpperCase(),
                     items: itemsPayload,
+                    idUsuario: sesion?.idUsuario ?? null,
                 });
                 setOpcionCreada(creada);
                 setPreguntarOtra(true);
@@ -249,6 +271,7 @@ export default function PaginaOpcionesRespuesta() {
                         nombre: opcionEditando.nombre.trim().toUpperCase(),
                         descripcion: descripcion.trim().toUpperCase(),
                         items: itemsPayload,
+                        idUsuario: sesion?.idUsuario ?? null,
                     }
                 );
                 setMensajeEstado(
@@ -275,7 +298,10 @@ export default function PaginaOpcionesRespuesta() {
 
         setIdEliminando(opcion.idOpcionRespuesta);
         try {
-            await eliminarOpcionRespuesta(opcion.idOpcionRespuesta);
+            await eliminarOpcionRespuesta(
+                opcion.idOpcionRespuesta,
+                sesion?.idUsuario ?? null
+            );
             if (opcionEditando?.idOpcionRespuesta === opcion.idOpcionRespuesta) {
                 cerrarFormulario();
             }
@@ -290,14 +316,50 @@ export default function PaginaOpcionesRespuesta() {
         }
     }
 
+    if (sesion?.rol === "CANDIDATO") {
+        const hrefCuestionario = sesion.legajo
+            ? `/cuestionario?legajo=${sesion.legajo}`
+            : "/cuestionario";
+        return (
+            <div className="mx-auto max-w-2xl px-6 py-12">
+                <div className="rounded-2xl border border-amber-200 bg-amber-50 p-8 shadow-sm">
+                    <h1 className="text-xl font-bold text-amber-950">
+                        Acceso restringido a Consultores
+                    </h1>
+                    <p className="mt-2 text-sm text-amber-800">
+                        Su sesión actual corresponde al perfil de Candidato. La gestión de
+                        opciones de respuesta está habilitada únicamente para Consultores.
+                    </p>
+                    <div className="mt-5 flex flex-wrap gap-3">
+                        <Link
+                            href={hrefCuestionario}
+                            className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 transition-colors"
+                        >
+                            Ir a Realizar Cuestionario
+                        </Link>
+                        <Link
+                            href="/ingreso"
+                            className="rounded-lg border border-amber-300 bg-white px-4 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-100 transition-colors"
+                        >
+                            Cambiar de usuario
+                        </Link>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
     return (
-        <main className="mx-auto w-full max-w-5xl space-y-8 p-6">
-            <header className="flex flex-col gap-3 border-b border-slate-700 pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mx-auto w-full max-w-6xl space-y-6 px-6 py-8">
+            <header className="flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <h1 className="text-2xl font-bold text-white">
+                    <span className="inline-block rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-sky-800">
+                        CU 24 / 29–31 · Consultor
+                    </span>
+                    <h1 className="mt-2 text-2xl font-bold text-slate-900">
                         Opciones de Respuesta
                     </h1>
-                    <p className="mt-1 text-sm text-slate-300">
+                    <p className="mt-1 text-sm text-slate-600">
                         Búsqueda, alta, modificación y baja lógica de escalas o listas de
                         respuesta (CU24, CU29, CU30, CU31).
                     </p>
@@ -306,14 +368,14 @@ export default function PaginaOpcionesRespuesta() {
                 <div className="flex items-center gap-3">
                     <Link
                         href="/"
-                        className="text-sm font-medium text-slate-200 transition hover:text-white"
+                        className="text-sm font-semibold text-sky-700 transition hover:text-sky-800"
                     >
                         ← Volver al inicio
                     </Link>
                     <button
                         type="button"
                         onClick={abrirAlta}
-                        className="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-slate-900 shadow-xs transition hover:bg-slate-200"
+                        className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-sky-700"
                     >
                         Nueva opción de respuesta
                     </button>
@@ -536,9 +598,9 @@ export default function PaginaOpcionesRespuesta() {
                         <input
                             type="text"
                             value={filtroNombre}
-                            onChange={(e) => setFiltroNombre(e.target.value)}
-                            placeholder="Buscar por nombre..."
-                            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400"
+                            onChange={(e) => setFiltroNombre(e.target.value.toUpperCase())}
+                            placeholder="BUSCAR POR NOMBRE..."
+                            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm uppercase text-slate-900 placeholder:text-slate-400"
                         />
                         <button
                             type="submit"
@@ -636,6 +698,6 @@ export default function PaginaOpcionesRespuesta() {
                     )}
                 </div>
             </section>
-        </main>
+        </div>
     );
 }

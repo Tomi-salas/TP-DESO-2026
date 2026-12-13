@@ -7,10 +7,13 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 /**
  * Manejador global de excepciones REST que traduce errores de dominio y validación a respuestas HTTP JSON.
@@ -59,6 +62,36 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> manejarConstraintViolation(
             ConstraintViolationException ex, HttpServletRequest request) {
         return construirRespuesta(HttpStatus.BAD_REQUEST, ex.getMessage(), request, null);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiErrorResponse> manejarCuerpoInvalido(
+            HttpMessageNotReadableException ex, HttpServletRequest request) {
+        return construirRespuesta(
+                HttpStatus.BAD_REQUEST,
+                "El formato del cuerpo JSON enviado o alguno de sus valores no es válido",
+                request,
+                null);
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiErrorResponse> manejarTipoParametroInvalido(
+            MethodArgumentTypeMismatchException ex, HttpServletRequest request) {
+        return construirRespuesta(
+                HttpStatus.BAD_REQUEST,
+                "El parámetro '" + ex.getName() + "' tiene un formato inválido",
+                request,
+                null);
+    }
+
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public ResponseEntity<ApiErrorResponse> manejarParteFaltante(
+            MissingServletRequestPartException ex, HttpServletRequest request) {
+        return construirRespuesta(
+                HttpStatus.BAD_REQUEST,
+                "Falta el archivo o parámetro requerido: " + ex.getRequestPartName(),
+                request,
+                null);
     }
 
     @ExceptionHandler(Exception.class)

@@ -55,7 +55,7 @@ public class EstrategiaAutenticacionCandidato implements EstrategiaAutenticacion
                 && cuestionario.getCantidadAccesos() >= cuestionario.getAccesosPermitidos()) {
             cuestionario.setEstado(EstadoCuestionario.INCOMPLETO);
             cuestionario.setFechaHoraCambioEstado(LocalDateTime.now());
-            cuestionarioDAO.guardar(cuestionario);
+            cuestionarioDAO.modificar(cuestionario);
             throw new AutenticacionFallidaException(
                     "Se alcanzó la cantidad máxima de accesos permitidos para el cuestionario");
         }

@@ -33,4 +33,6 @@ public class FactorRequestDTO {
     @NotNull(message = "El numero de orden es obligatorio")
     @Min(value = 1, message = "El numero de orden debe ser mayor a 0")
     private Integer nroOrden;
+
+    private Integer idUsuario;
 }

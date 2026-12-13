@@ -4,12 +4,18 @@ import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { AlertaErrorApi } from "@/components/AlertaErrorApi";
 import {
+    EVENTO_SESION,
+    SesionUsuario,
+    obtenerSesion,
+} from "@/lib/acceso-api";
+import {
     listarCompetencias,
     registrarCompetencia,
 } from "@/lib/api-catalogos";
 import { CompetenciaDTO, TipoCompetencia } from "@/lib/tipos-catalogos";
 
 export default function PaginaCompetencias() {
+    const [sesion, setSesion] = useState<SesionUsuario | null>(null);
     const [competencias, setCompetencias] = useState<CompetenciaDTO[]>([]);
     const [filtroNombre, setFiltroNombre] = useState("");
     const [cargandoLista, setCargandoLista] = useState(true);
@@ -40,6 +46,18 @@ export default function PaginaCompetencias() {
     }, []);
 
     useEffect(() => {
+        const sincronizar = () => setSesion(obtenerSesion());
+        sincronizar();
+        window.addEventListener(EVENTO_SESION, sincronizar);
+        window.addEventListener("storage", sincronizar);
+        return () => {
+            window.removeEventListener(EVENTO_SESION, sincronizar);
+            window.removeEventListener("storage", sincronizar);
+        };
+    }, []);
+
+    useEffect(() => {
+        if (sesion?.rol === "CANDIDATO") return;
         let cancelado = false;
 
         listarCompetencias()
@@ -61,7 +79,7 @@ export default function PaginaCompetencias() {
         return () => {
             cancelado = true;
         };
-    }, []);
+    }, [sesion?.rol]);
 
     function limpiarFormulario() {
         setCodigo("");
@@ -101,6 +119,7 @@ export default function PaginaCompetencias() {
                 nombre: nombre.trim().toUpperCase(),
                 descripcion: descripcion.trim().toUpperCase(),
                 tipo,
+                idUsuario: sesion?.idUsuario ?? null,
             });
             setCompetenciaCreada(creada);
             setPreguntarOtra(true);
@@ -118,20 +137,56 @@ export default function PaginaCompetencias() {
         limpiarFormulario();
     }
 
+    if (sesion?.rol === "CANDIDATO") {
+        const hrefCuestionario = sesion.legajo
+            ? `/cuestionario?legajo=${sesion.legajo}`
+            : "/cuestionario";
+        return (
+            <div className="mx-auto max-w-2xl px-6 py-12">
+                <div className="rounded-2xl border border-amber-200 bg-amber-50 p-8 shadow-sm">
+                    <h1 className="text-xl font-bold text-amber-950">
+                        Acceso restringido a Consultores
+                    </h1>
+                    <p className="mt-2 text-sm text-amber-800">
+                        Su sesión actual corresponde al perfil de Candidato. La gestión de
+                        competencias está habilitada únicamente para Consultores.
+                    </p>
+                    <div className="mt-5 flex flex-wrap gap-3">
+                        <Link
+                            href={hrefCuestionario}
+                            className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 transition-colors"
+                        >
+                            Ir a Realizar Cuestionario
+                        </Link>
+                        <Link
+                            href="/ingreso"
+                            className="rounded-lg border border-amber-300 bg-white px-4 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-100 transition-colors"
+                        >
+                            Cambiar de usuario
+                        </Link>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
     return (
-        <main className="mx-auto w-full max-w-5xl space-y-8 p-6">
-            <header className="flex flex-col gap-2 border-b border-slate-700 pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mx-auto w-full max-w-6xl space-y-6 px-6 py-8">
+            <header className="flex flex-col gap-2 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <h1 className="text-2xl font-bold text-white">
+                    <span className="inline-block rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-sky-800">
+                        CU 12–13 · Consultor
+                    </span>
+                    <h1 className="mt-2 text-2xl font-bold text-slate-900">
                         Catálogo de Competencias
                     </h1>
-                    <p className="mt-1 text-sm text-slate-300">
+                    <p className="mt-1 text-sm text-slate-600">
                         Consulta y registro de competencias activas del sistema (CU13).
                     </p>
                 </div>
                 <Link
                     href="/"
-                    className="text-sm font-medium text-slate-200 transition hover:text-white"
+                    className="text-sm font-semibold text-sky-700 transition hover:text-sky-800"
                 >
                     ← Volver al inicio
                 </Link>
@@ -285,9 +340,9 @@ export default function PaginaCompetencias() {
                         <input
                             type="text"
                             value={filtroNombre}
-                            onChange={(e) => setFiltroNombre(e.target.value)}
-                            placeholder="Buscar por nombre..."
-                            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400"
+                            onChange={(e) => setFiltroNombre(e.target.value.toUpperCase())}
+                            placeholder="BUSCAR POR NOMBRE..."
+                            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm uppercase text-slate-900 placeholder:text-slate-400"
                         />
                         <button
                             type="submit"
@@ -348,6 +403,6 @@ export default function PaginaCompetencias() {
                     )}
                 </div>
             </section>
-        </main>
+        </div>
     );
 }

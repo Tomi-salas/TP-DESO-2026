@@ -29,4 +29,6 @@ public class CompetenciaRequestDTO {
 
     @Builder.Default
     private TipoCompetencia tipo = TipoCompetencia.TECNICA;
+
+    private Integer idUsuario;
 }

@@ -54,9 +54,11 @@ async function consultarApi<T>(ruta: string, opciones?: RequestInit): Promise<T>
             // Si el cuerpo no es JSON válido
         }
         throw new ErrorApi(
-            detalle?.mensaje ?? `Error del servidor (${respuesta.status}).`,
+            detalle?.message ??
+                detalle?.mensaje ??
+                `Error del servidor (${respuesta.status}).`,
             respuesta.status,
-            detalle?.erroresPorCampo ?? null
+            detalle?.fieldErrors ?? detalle?.erroresPorCampo ?? null
         );
     }
 
@@ -162,8 +164,12 @@ export function modificarOpcionRespuesta(
     });
 }
 
-export function eliminarOpcionRespuesta(id: number): Promise<void> {
-    return consultarApi<void>(`/api/opciones-respuesta/${id}`, {
+export function eliminarOpcionRespuesta(
+    id: number,
+    idUsuario?: number | null
+): Promise<void> {
+    const qs = idUsuario != null ? `?idUsuario=${idUsuario}` : "";
+    return consultarApi<void>(`/api/opciones-respuesta/${id}${qs}`, {
         method: "DELETE",
     });
 }

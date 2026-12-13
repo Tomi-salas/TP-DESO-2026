@@ -8,6 +8,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.deso.api.auditoria.GestorDeAuditoria;
 import com.deso.api.competencia.Competencia;
 import com.deso.api.competencia.GestorDeCompetencias;
 import com.deso.api.competencia.TipoCompetencia;
@@ -29,6 +30,9 @@ class GestorDeFactoresTest {
 
     @Mock
     private GestorDeCompetencias gestorDeCompetencias;
+
+    @Mock
+    private GestorDeAuditoria gestorDeAuditoria;
 
     @InjectMocks
     private GestorDeFactores gestorDeFactores;
@@ -78,6 +82,7 @@ class GestorDeFactoresTest {
         assertEquals(3L, resultado.getCantidadPreguntas());
         assertEquals(true, resultado.getEstaActivo());
         verify(factorDAO).guardar(any(Factor.class));
+        verify(gestorDeAuditoria).registrar(null, "ALTA", "Factor", 10);
     }
 
     @Test

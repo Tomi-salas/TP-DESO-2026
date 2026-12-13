@@ -1,20 +1,27 @@
 package com.deso.api.competencia;
 
-import java.util.List;
-
+import com.deso.api.auditoria.GestorDeAuditoria;
 import com.deso.api.excepciones.RecursoNoEncontradoException;
 import com.deso.api.excepciones.ReglaNegocioException;
+import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Gestor de lógica de negocio para la administración y consulta de Competencias (CU12 / CU13).
+ */
 @Service
 @Transactional
 public class GestorDeCompetencias {
 
     private final ICompetenciaDAO competenciaDAO;
+    private final GestorDeAuditoria gestorDeAuditoria;
 
-    public GestorDeCompetencias(ICompetenciaDAO competenciaDAO) {
+    public GestorDeCompetencias(
+            ICompetenciaDAO competenciaDAO,
+            GestorDeAuditoria gestorDeAuditoria) {
         this.competenciaDAO = competenciaDAO;
+        this.gestorDeAuditoria = gestorDeAuditoria;
     }
 
     public CompetenciaDTO darDeAltaCompetencia(CompetenciaRequestDTO request) {
@@ -57,6 +64,8 @@ public class GestorDeCompetencias {
         entidad.setEstaActivo(true);
 
         Competencia guardada = competenciaDAO.guardar(entidad);
+        gestorDeAuditoria.registrar(
+                request.getIdUsuario(), "ALTA", "Competencia", guardada.getIdCompetencia());
         return aDTO(guardada);
     }
 

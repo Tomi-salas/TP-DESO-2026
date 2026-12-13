@@ -1,0 +1,115 @@
+export const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
+
+const CLAVE_SESION = "capital_humano_sesion";
+export const EVENTO_SESION = "capital-humano-sesion-cambio";
+
+export type RolUsuario = "CONSULTOR" | "CANDIDATO";
+
+export interface SesionUsuario {
+  idUsuario: number;
+  idRol: number;
+  rol: RolUsuario;
+  nombreUsuario: string | null;
+  nombre: string;
+  apellido: string;
+  tipoDocumento: string;
+  nroDocumento: string;
+  legajo: number;
+  idCuestionario: number | null;
+}
+
+export class ApiError extends Error {
+  status: number;
+  fieldErrors?: Record<string, string>;
+
+  constructor(
+    message: string,
+    status: number,
+    fieldErrors?: Record<string, string>
+  ) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.fieldErrors = fieldErrors;
+  }
+}
+
+export async function requestApi<T>(
+  path: string,
+  options?: RequestInit
+): Promise<T> {
+  const esFormData = options?.body instanceof FormData;
+  const headers: HeadersInit = esFormData
+    ? { ...(options?.headers ?? {}) }
+    : { "Content-Type": "application/json", ...(options?.headers ?? {}) };
+
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    ...options,
+    headers,
+  });
+
+  if (!response.ok) {
+    let mensaje = `Error HTTP ${response.status}`;
+    let fieldErrors: Record<string, string> | undefined;
+    try {
+      const body = await response.json();
+      if (body?.message) mensaje = body.message;
+      else if (body?.mensaje) mensaje = body.mensaje;
+      if (body?.fieldErrors) fieldErrors = body.fieldErrors;
+    } catch {
+      // Cuerpo no JSON
+    }
+    throw new ApiError(mensaje, response.status, fieldErrors);
+  }
+
+  return (await response.json()) as T;
+}
+
+// ============================================================================
+// CU 01: Autenticación y gestión de sesión
+// ============================================================================
+
+export async function autenticarConsultor(payload: {
+  nombreUsuario: string;
+  contrasena: string;
+}): Promise<SesionUsuario> {
+  return requestApi<SesionUsuario>("/api/auth/consultor", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function autenticarCandidato(payload: {
+  tipoDocumento: string;
+  nroDocumento: string;
+  claveAcceso: string;
+}): Promise<SesionUsuario> {
+  return requestApi<SesionUsuario>("/api/auth/candidato", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function obtenerSesion(): SesionUsuario | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(CLAVE_SESION);
+    if (!raw) return null;
+    return JSON.parse(raw) as SesionUsuario;
+  } catch {
+    return null;
+  }
+}
+
+export function guardarSesion(sesion: SesionUsuario): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(CLAVE_SESION, JSON.stringify(sesion));
+  window.dispatchEvent(new Event(EVENTO_SESION));
+}
+
+export function cerrarSesion(): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.removeItem(CLAVE_SESION);
+  window.dispatchEvent(new Event(EVENTO_SESION));
+}

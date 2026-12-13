@@ -1,6 +1,29 @@
+"use client";
+
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import {
+  EVENTO_SESION,
+  SesionUsuario,
+  obtenerSesion,
+} from "../lib/acceso-api";
 
 export default function Home() {
+  const [sesion, setSesion] = useState<SesionUsuario | null>(null);
+
+  useEffect(() => {
+    const sincronizar = () => setSesion(obtenerSesion());
+    sincronizar();
+    window.addEventListener(EVENTO_SESION, sincronizar);
+    window.addEventListener("storage", sincronizar);
+    return () => {
+      window.removeEventListener(EVENTO_SESION, sincronizar);
+      window.removeEventListener("storage", sincronizar);
+    };
+  }, []);
+
+  const esCandidato = sesion?.rol === "CANDIDATO";
+
   return (
     <div className="mx-auto max-w-6xl px-6 py-10">
       <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
@@ -13,31 +36,104 @@ export default function Home() {
         <p className="mt-2 max-w-3xl text-sm text-slate-600">
           Seleccione el módulo con el que desea operar. Los ingresos literales
           se normalizan automáticamente a MAYÚSCULAS y puede confirmar las
-          acciones principales presionando <kbd className="rounded border border-slate-300 bg-slate-100 px-1.5 py-0.5 text-xs font-mono">Enter</kbd>.
+          acciones principales presionando{" "}
+          <kbd className="rounded border border-slate-300 bg-slate-100 px-1.5 py-0.5 text-xs font-mono">
+            Enter
+          </kbd>
+          .
         </p>
 
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           <Link
-            href="/evaluaciones"
+            href="/ingreso"
             className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-6 transition-all hover:border-sky-500 hover:bg-white hover:shadow-md"
           >
             <div>
               <span className="text-xs font-bold uppercase tracking-wider text-sky-700">
-                CU 25 · Consultor
+                CU 01 · Acceso
               </span>
               <h2 className="mt-1.5 text-lg font-bold text-slate-900 group-hover:text-sky-700">
-                Evaluar Candidatos
+                Ingreso al Sistema
               </h2>
               <p className="mt-2 text-sm text-slate-600">
-                Seleccionar candidatos activos y puesto/función, validar
-                competencias evaluables, generar claves únicas de 8 caracteres y
-                exportar nómina a Excel (.xls).
+                Autenticación de Consultores vía LDAP y acceso de Candidatos por
+                documento y clave de cuestionario con control de perfil.
               </p>
             </div>
             <span className="mt-5 inline-flex items-center text-sm font-semibold text-sky-700">
-              Abrir módulo →
+              {sesion ? "Cambiar sesión →" : "Ingresar →"}
             </span>
           </Link>
+
+          {!esCandidato && (
+            <>
+              <Link
+                href="/candidatos"
+                className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-6 transition-all hover:border-sky-500 hover:bg-white hover:shadow-md"
+              >
+                <div>
+                  <span className="text-xs font-bold uppercase tracking-wider text-sky-700">
+                    CU 06 · Consultor
+                  </span>
+                  <h2 className="mt-1.5 text-lg font-bold text-slate-900 group-hover:text-sky-700">
+                    Importar Candidatos
+                  </h2>
+                  <p className="mt-2 text-sm text-slate-600">
+                    Carga masiva de nómina desde archivo CSV con altas,
+                    actualizaciones, bajas lógicas, resumen de proceso y
+                    consulta por filtros.
+                  </p>
+                </div>
+                <span className="mt-5 inline-flex items-center text-sm font-semibold text-sky-700">
+                  Administrar candidatos →
+                </span>
+              </Link>
+
+              <Link
+                href="/puestos"
+                className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-6 transition-all hover:border-sky-500 hover:bg-white hover:shadow-md"
+              >
+                <div>
+                  <span className="text-xs font-bold uppercase tracking-wider text-sky-700">
+                    CU 09 · Consultor
+                  </span>
+                  <h2 className="mt-1.5 text-lg font-bold text-slate-900 group-hover:text-sky-700">
+                    Alta de Puesto / Función
+                  </h2>
+                  <p className="mt-2 text-sm text-slate-600">
+                    Registro de nuevos puestos con empresa, descripción y
+                    asignación de competencias requeridas con puntaje mínimo de
+                    0 a 10.
+                  </p>
+                </div>
+                <span className="mt-5 inline-flex items-center text-sm font-semibold text-sky-700">
+                  Gestionar puestos →
+                </span>
+              </Link>
+
+              <Link
+                href="/evaluaciones"
+                className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-6 transition-all hover:border-sky-500 hover:bg-white hover:shadow-md"
+              >
+                <div>
+                  <span className="text-xs font-bold uppercase tracking-wider text-sky-700">
+                    CU 25 · Consultor
+                  </span>
+                  <h2 className="mt-1.5 text-lg font-bold text-slate-900 group-hover:text-sky-700">
+                    Evaluar Candidatos
+                  </h2>
+                  <p className="mt-2 text-sm text-slate-600">
+                    Seleccionar candidatos activos y puesto/función, validar
+                    competencias evaluables, generar claves únicas de 8
+                    caracteres y exportar nómina a Excel (.xls).
+                  </p>
+                </div>
+                <span className="mt-5 inline-flex items-center text-sm font-semibold text-sky-700">
+                  Abrir módulo →
+                </span>
+              </Link>
+            </>
+          )}
 
           <Link
             href="/cuestionario"
@@ -61,27 +157,29 @@ export default function Home() {
             </span>
           </Link>
 
-          <Link
-            href="/orden-merito"
-            className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-6 transition-all hover:border-indigo-500 hover:bg-white hover:shadow-md"
-          >
-            <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-indigo-700">
-                CU 28 · Consultor
+          {!esCandidato && (
+            <Link
+              href="/orden-merito"
+              className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-6 transition-all hover:border-indigo-500 hover:bg-white hover:shadow-md"
+            >
+              <div>
+                <span className="text-xs font-bold uppercase tracking-wider text-indigo-700">
+                  CU 28 · Consultor
+                </span>
+                <h2 className="mt-1.5 text-lg font-bold text-slate-900 group-hover:text-indigo-700">
+                  Emitir Orden de Mérito
+                </h2>
+                <p className="mt-2 text-sm text-slate-600">
+                  Consultar puestos y evaluaciones, calcular ranking en escala 0
+                  a 100 separando Aprobados, No Aprobados y Resto por estado, e
+                  imprimir reporte.
+                </p>
+              </div>
+              <span className="mt-5 inline-flex items-center text-sm font-semibold text-indigo-700">
+                Emitir ranking →
               </span>
-              <h2 className="mt-1.5 text-lg font-bold text-slate-900 group-hover:text-indigo-700">
-                Emitir Orden de Mérito
-              </h2>
-              <p className="mt-2 text-sm text-slate-600">
-                Consultar puestos y evaluaciones, calcular ranking en escala 0 a
-                100 separando Aprobados, No Aprobados y Resto por estado, e
-                imprimir reporte.
-              </p>
-            </div>
-            <span className="mt-5 inline-flex items-center text-sm font-semibold text-indigo-700">
-              Emitir ranking →
-            </span>
-          </Link>
+            </Link>
+          )}
         </div>
       </div>
     </div>

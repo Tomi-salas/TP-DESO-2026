@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import {
   ApiError,
   EVENTO_SESION,
@@ -24,9 +25,10 @@ interface CompetenciaAsignada {
 }
 
 export default function PuestosPage() {
+  const router = useRouter();
+  const codigoInputRef = useRef<HTMLInputElement | null>(null);
   const [sesion, setSesion] = useState<SesionUsuario | null>(null);
 
-  // Catálogos auxiliares
   const [competenciasCatalogo, setCompetenciasCatalogo] = useState<
     CompetenciaCatalogoItem[]
   >([]);
@@ -34,13 +36,11 @@ export default function PuestosPage() {
   const [cargandoCatalogos, setCargandoCatalogos] = useState(false);
   const [errorCatalogos, setErrorCatalogos] = useState<string | null>(null);
 
-  // Formulario Alta de Puesto (CU09)
   const [codigo, setCodigo] = useState("");
   const [nombre, setNombre] = useState("");
   const [nombreEmpresa, setNombreEmpresa] = useState("");
   const [descripcion, setDescripcion] = useState("");
 
-  // Selector de competencia + puntaje mínimo (0 a 10)
   const [codigoCompetenciaSel, setCodigoCompetenciaSel] = useState("");
   const [puntajeMinimoInput, setPuntajeMinimoInput] = useState("6");
   const [competenciasAsignadas, setCompetenciasAsignadas] = useState<
@@ -53,8 +53,10 @@ export default function PuestosPage() {
     {}
   );
   const [mensajeExito, setMensajeExito] = useState<string | null>(null);
+  const [puestoCreadoNombre, setPuestoCreadoNombre] = useState<string | null>(
+    null
+  );
 
-  // Consulta de puestos
   const [filtroCodigo, setFiltroCodigo] = useState("");
   const [filtroNombre, setFiltroNombre] = useState("");
   const [filtroEmpresa, setFiltroEmpresa] = useState("");
@@ -256,11 +258,13 @@ export default function PuestosPage() {
           codigoCompetencia: c.codigoCompetencia,
           puntajeMinimo: c.puntajeMinimo,
         })),
+        idUsuario: sesion?.idUsuario ?? null,
       });
 
       setMensajeExito(
         `Puesto #${creado.codigo} "${creado.nombre}" creado correctamente para ${creado.nombreEmpresa}.`
       );
+      setPuestoCreadoNombre(creado.nombre);
       setCodigo("");
       setNombre("");
       setNombreEmpresa("");
@@ -291,6 +295,16 @@ export default function PuestosPage() {
     }
   };
 
+  const handleCargarOtroPuesto = () => {
+    setPuestoCreadoNombre(null);
+    setTimeout(() => codigoInputRef.current?.focus(), 0);
+  };
+
+  const handleFinalizarCarga = () => {
+    setPuestoCreadoNombre(null);
+    router.push("/");
+  };
+
   const handleBuscar = async (e: FormEvent) => {
     e.preventDefault();
     await cargarPuestos({
@@ -308,6 +322,9 @@ export default function PuestosPage() {
   };
 
   if (sesion?.rol === "CANDIDATO") {
+    const hrefCuestionario = sesion.legajo
+      ? `/cuestionario?legajo=${sesion.legajo}`
+      : "/cuestionario";
     return (
       <div className="mx-auto max-w-2xl px-6 py-12">
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-8 shadow-sm">
@@ -320,7 +337,7 @@ export default function PuestosPage() {
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
             <Link
-              href="/cuestionario"
+              href={hrefCuestionario}
               className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 transition-colors"
             >
               Ir a Realizar Cuestionario
@@ -339,7 +356,43 @@ export default function PuestosPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-6 py-8">
-      {/* Formulario de Alta de Puesto (CU09) */}
+      {/* Diálogo de confirmación tras el alta (CU09) */}
+      {puestoCreadoNombre && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 px-4"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+            <span className="inline-block rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-emerald-800">
+              Alta confirmada
+            </span>
+            <h2 className="mt-3 text-lg font-bold text-slate-900">
+              El puesto {puestoCreadoNombre} se ha creado correctamente
+            </h2>
+            <p className="mt-2 text-sm text-slate-600">
+              ¿Desea cargar otro puesto o función?
+            </p>
+            <div className="mt-6 flex flex-wrap justify-end gap-3">
+              <button
+                type="button"
+                onClick={handleFinalizarCarga}
+                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 transition-colors"
+              >
+                No, volver al inicio
+              </button>
+              <button
+                type="button"
+                onClick={handleCargarOtroPuesto}
+                className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700 transition-colors"
+              >
+                Sí, cargar otro
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <span className="inline-block rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-sky-800">
           CU 09 · Consultor
@@ -402,6 +455,7 @@ export default function PuestosPage() {
                 Código <span className="text-red-600">*</span>
               </label>
               <input
+                ref={codigoInputRef}
                 id="codigoPuesto"
                 type="number"
                 min={1}
@@ -479,7 +533,6 @@ export default function PuestosPage() {
             />
           </div>
 
-          {/* Bloque de asignación de competencias */}
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-bold text-slate-900">
@@ -627,7 +680,6 @@ export default function PuestosPage() {
         </form>
       </section>
 
-      {/* Consulta de puestos existentes */}
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>

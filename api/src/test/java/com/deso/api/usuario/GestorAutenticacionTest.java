@@ -1,20 +1,25 @@
 package com.deso.api.usuario;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.deso.api.configuracion.ExcepcionApi;
 import com.deso.api.cuestionario.Cuestionario;
+import com.deso.api.cuestionario.EstadoCuestionario;
 import com.deso.api.cuestionario.ICuestionarioDAO;
+import com.deso.api.excepciones.AutenticacionFallidaException;
+import com.deso.api.excepciones.RecursoNoEncontradoException;
+import com.deso.api.excepciones.ReglaNegocioException;
+import java.util.List;
 import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
 
 @ExtendWith(MockitoExtension.class)
 class GestorAutenticacionTest {
@@ -31,8 +36,21 @@ class GestorAutenticacionTest {
     @Mock
     private IAdaptadorLDAP adaptadorLDAP;
 
-    @InjectMocks
     private GestorAutenticacion gestorAutenticacion;
+
+    @BeforeEach
+    void setUp() {
+        EstrategiaAutenticacion estrategiaConsultor =
+                new EstrategiaAutenticacionConsultor(usuarioDAO, adaptadorLDAP);
+        EstrategiaAutenticacion estrategiaCandidato =
+                new EstrategiaAutenticacionCandidato(candidatoDAO, cuestionarioDAO);
+
+        gestorAutenticacion = new GestorAutenticacion(
+                List.of(estrategiaConsultor, estrategiaCandidato),
+                usuarioDAO,
+                cuestionarioDAO
+        );
+    }
 
     @Test
     void autenticarConsultor_exitoso() {
@@ -65,18 +83,19 @@ class GestorAutenticacionTest {
 
         // Usuario inexistente
         when(usuarioDAO.buscarPorNombreUsuario("ADMIN")).thenReturn(Optional.empty());
-        assertEquals(
-                HttpStatus.UNAUTHORIZED,
-                assertThrows(ExcepcionApi.class, () -> gestorAutenticacion.autenticarConsultor(solicitud)).getEstado()
+        AutenticacionFallidaException exInexistente = assertThrows(
+                AutenticacionFallidaException.class,
+                () -> gestorAutenticacion.autenticarConsultor(solicitud)
         );
+        assertEquals("El usuario o la contraseña no son válidos", exInexistente.getMessage());
 
         // Usuario sin rol consultor activo
         Usuario sinRolActivo = crearUsuarioBase(2, "ADMIN", "TOMAS", "SALAS", "DNI", "42100200");
         sinRolActivo.agregarRol(crearConsultor(1, 1001, false));
         when(usuarioDAO.buscarPorNombreUsuario("ADMIN")).thenReturn(Optional.of(sinRolActivo));
-        assertEquals(
-                HttpStatus.FORBIDDEN,
-                assertThrows(ExcepcionApi.class, () -> gestorAutenticacion.autenticarConsultor(solicitud)).getEstado()
+        assertThrows(
+                AutenticacionFallidaException.class,
+                () -> gestorAutenticacion.autenticarConsultor(solicitud)
         );
 
         // Contraseña rechazada por LDAP
@@ -84,30 +103,31 @@ class GestorAutenticacionTest {
         conRolActivo.agregarRol(crearConsultor(1, 1001, true));
         when(usuarioDAO.buscarPorNombreUsuario("ADMIN")).thenReturn(Optional.of(conRolActivo));
         when(adaptadorLDAP.autenticar("ADMIN", "mala")).thenReturn(false);
-        assertEquals(
-                HttpStatus.UNAUTHORIZED,
-                assertThrows(ExcepcionApi.class, () -> gestorAutenticacion.autenticarConsultor(solicitud)).getEstado()
+        AutenticacionFallidaException exLdap = assertThrows(
+                AutenticacionFallidaException.class,
+                () -> gestorAutenticacion.autenticarConsultor(solicitud)
         );
+        assertEquals("El usuario o la contraseña no son válidos", exLdap.getMessage());
     }
 
     @Test
-    void autenticarCandidato_exitoso() {
-        Usuario usuario = crearUsuarioBase(5, null, "LUCIA", "PEREZ", "DNI", "40333444");
+    void autenticarCandidato_exitosoConNormalizacionDeDocumento() {
+        Usuario usuario = crearUsuarioBase(5, null, "LUCIA", "PEREZ", "PP", "AB123456");
         Candidato candidato = crearCandidato(9, 5003, true);
         usuario.agregarRol(candidato);
 
         Cuestionario cuestionario = new Cuestionario();
         cuestionario.setIdCuestionario(5);
-        cuestionario.setClaveAcceso("ABCD1234");
+        cuestionario.setClaveAcceso("AbCd1234");
         cuestionario.setCantidadAccesos(1);
         cuestionario.setAccesosPermitidos(3);
 
         SolicitudIngresoCandidatoDTO solicitud = new SolicitudIngresoCandidatoDTO();
-        solicitud.setTipoDocumento(" dni ");
-        solicitud.setNroDocumento(" 40333444 ");
-        solicitud.setClaveAcceso(" ABCD1234 ");
+        solicitud.setTipoDocumento(" pp ");
+        solicitud.setNroDocumento(" ab123456 ");
+        solicitud.setClaveAcceso(" AbCd1234 ");
 
-        when(candidatoDAO.buscarActivoPorDocumento("DNI", "40333444")).thenReturn(Optional.of(candidato));
+        when(candidatoDAO.buscarActivoPorDocumento("PP", "AB123456")).thenReturn(Optional.of(candidato));
         when(cuestionarioDAO.buscarActivoPorCandidato(5003)).thenReturn(Optional.of(cuestionario));
 
         RespuestaAutenticacionDTO respuesta = gestorAutenticacion.autenticarCandidato(solicitud);
@@ -120,7 +140,7 @@ class GestorAutenticacionTest {
     }
 
     @Test
-    void autenticarCandidato_erroresDeCuestionarioClaveYAccesos() {
+    void autenticarCandidato_erroresDeCuestionarioClaveYTransicionAIncompletoPorAccesos() {
         Usuario usuario = crearUsuarioBase(5, null, "LUCIA", "PEREZ", "DNI", "40333444");
         Candidato candidato = crearCandidato(9, 5003, true);
         usuario.agregarRol(candidato);
@@ -132,17 +152,21 @@ class GestorAutenticacionTest {
 
         // Candidato no encontrado
         when(candidatoDAO.buscarActivoPorDocumento("DNI", "40333444")).thenReturn(Optional.empty());
+        AutenticacionFallidaException exNoEncontrado = assertThrows(
+                AutenticacionFallidaException.class,
+                () -> gestorAutenticacion.autenticarCandidato(solicitud)
+        );
         assertEquals(
-                HttpStatus.UNAUTHORIZED,
-                assertThrows(ExcepcionApi.class, () -> gestorAutenticacion.autenticarCandidato(solicitud)).getEstado()
+                "Los datos ingresados no son válidos o no existe un cuestionario para el Candidato",
+                exNoEncontrado.getMessage()
         );
 
         // Sin cuestionario activo
         when(candidatoDAO.buscarActivoPorDocumento("DNI", "40333444")).thenReturn(Optional.of(candidato));
         when(cuestionarioDAO.buscarActivoPorCandidato(5003)).thenReturn(Optional.empty());
-        assertEquals(
-                HttpStatus.UNAUTHORIZED,
-                assertThrows(ExcepcionApi.class, () -> gestorAutenticacion.autenticarCandidato(solicitud)).getEstado()
+        assertThrows(
+                AutenticacionFallidaException.class,
+                () -> gestorAutenticacion.autenticarCandidato(solicitud)
         );
 
         // Clave incorrecta
@@ -150,21 +174,45 @@ class GestorAutenticacionTest {
         cuestionarioClaveDistinta.setIdCuestionario(5);
         cuestionarioClaveDistinta.setClaveAcceso("OTRA9999");
         when(cuestionarioDAO.buscarActivoPorCandidato(5003)).thenReturn(Optional.of(cuestionarioClaveDistinta));
-        assertEquals(
-                HttpStatus.UNAUTHORIZED,
-                assertThrows(ExcepcionApi.class, () -> gestorAutenticacion.autenticarCandidato(solicitud)).getEstado()
+        assertThrows(
+                AutenticacionFallidaException.class,
+                () -> gestorAutenticacion.autenticarCandidato(solicitud)
         );
 
-        // Máximo de accesos alcanzado
+        // Máximo de accesos alcanzado -> transiciona a INCOMPLETO y persiste
         Cuestionario cuestionarioAgotado = new Cuestionario();
         cuestionarioAgotado.setIdCuestionario(5);
         cuestionarioAgotado.setClaveAcceso("ABCD1234");
+        cuestionarioAgotado.setEstado(EstadoCuestionario.EN_PROCESO);
         cuestionarioAgotado.setCantidadAccesos(3);
         cuestionarioAgotado.setAccesosPermitidos(3);
         when(cuestionarioDAO.buscarActivoPorCandidato(5003)).thenReturn(Optional.of(cuestionarioAgotado));
-        assertEquals(
-                HttpStatus.FORBIDDEN,
-                assertThrows(ExcepcionApi.class, () -> gestorAutenticacion.autenticarCandidato(solicitud)).getEstado()
+
+        assertThrows(
+                AutenticacionFallidaException.class,
+                () -> gestorAutenticacion.autenticarCandidato(solicitud)
+        );
+        assertEquals(EstadoCuestionario.INCOMPLETO, cuestionarioAgotado.getEstado());
+        assertNotNull(cuestionarioAgotado.getFechaHoraCambioEstado());
+        verify(cuestionarioDAO).guardar(cuestionarioAgotado);
+    }
+
+    @Test
+    void autenticar_tipoNoSoportadoOCredencialesCruzadas_lanzaError() {
+        SolicitudIngresoConsultorDTO credConsultor = new SolicitudIngresoConsultorDTO("ADMIN", "admin123");
+        SolicitudIngresoCandidatoDTO credCandidato = new SolicitudIngresoCandidatoDTO("DNI", "40333444", "ABCD1234");
+
+        assertThrows(
+                ReglaNegocioException.class,
+                () -> gestorAutenticacion.autenticar(null, credConsultor)
+        );
+        assertThrows(
+                AutenticacionFallidaException.class,
+                () -> gestorAutenticacion.autenticar(TipoDeLogueo.CONSULTOR, credCandidato)
+        );
+        assertThrows(
+                AutenticacionFallidaException.class,
+                () -> gestorAutenticacion.autenticar(TipoDeLogueo.CANDIDATO, credConsultor)
         );
     }
 
@@ -172,9 +220,9 @@ class GestorAutenticacionTest {
     void obtenerUsuarioPorId_consultorCandidatoYErrores() {
         // Usuario inexistente
         when(usuarioDAO.buscarPorId(99)).thenReturn(Optional.empty());
-        assertEquals(
-                HttpStatus.NOT_FOUND,
-                assertThrows(ExcepcionApi.class, () -> gestorAutenticacion.obtenerUsuarioPorId(99)).getEstado()
+        assertThrows(
+                RecursoNoEncontradoException.class,
+                () -> gestorAutenticacion.obtenerUsuarioPorId(99)
         );
 
         // Usuario consultor activo
@@ -199,9 +247,9 @@ class GestorAutenticacionTest {
         // Usuario sin rol activo
         Usuario sinRoles = crearUsuarioBase(8, "INACTIVO", "JUAN", "DIAZ", "DNI", "30111222");
         when(usuarioDAO.buscarPorId(8)).thenReturn(Optional.of(sinRoles));
-        assertEquals(
-                HttpStatus.FORBIDDEN,
-                assertThrows(ExcepcionApi.class, () -> gestorAutenticacion.obtenerUsuarioPorId(8)).getEstado()
+        assertThrows(
+                ReglaNegocioException.class,
+                () -> gestorAutenticacion.obtenerUsuarioPorId(8)
         );
     }
 

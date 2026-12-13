@@ -6,6 +6,9 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/**
+ * Resumen de resultados obtenidos al importar la nómina de candidatos desde un archivo CSV (CU06).
+ */
 @Data
 @Builder
 @NoArgsConstructor
@@ -16,6 +19,7 @@ public class ResultadoImportacionCandidatosDTO {
     private int creados;
     private int actualizados;
     private int eliminados;
+    private int sinCambios;
     private int cantidadErrores;
     private List<String> errores;
 }

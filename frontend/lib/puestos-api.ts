@@ -24,6 +24,7 @@ export interface SolicitudAltaPuestoDTO {
   nombreEmpresa: string;
   descripcion: string;
   competencias: CompetenciaPuestoSolicitudDTO[];
+  idUsuario?: number | null;
 }
 
 export interface PuestoDTO {

@@ -23,6 +23,10 @@ export default function Home() {
   }, []);
 
   const esCandidato = sesion?.rol === "CANDIDATO";
+  const hrefCuestionario =
+    esCandidato && sesion?.legajo
+      ? `/cuestionario?legajo=${sesion.legajo}`
+      : "/cuestionario";
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-10">
@@ -112,6 +116,27 @@ export default function Home() {
               </Link>
 
               <Link
+                href="/preguntas"
+                className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-6 transition-all hover:border-sky-500 hover:bg-white hover:shadow-md"
+              >
+                <div>
+                  <span className="text-xs font-bold uppercase tracking-wider text-sky-700">
+                    CU 20–23 · Consultor
+                  </span>
+                  <h2 className="mt-1.5 text-lg font-bold text-slate-900 group-hover:text-sky-700">
+                    Gestión de Preguntas
+                  </h2>
+                  <p className="mt-2 text-sm text-slate-600">
+                    Búsqueda, alta, modificación y baja de preguntas asociadas a
+                    competencias, factores y opciones de respuesta ponderadas.
+                  </p>
+                </div>
+                <span className="mt-5 inline-flex items-center text-sm font-semibold text-sky-700">
+                  Gestionar preguntas →
+                </span>
+              </Link>
+
+              <Link
                 href="/evaluaciones"
                 className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-6 transition-all hover:border-sky-500 hover:bg-white hover:shadow-md"
               >
@@ -136,7 +161,7 @@ export default function Home() {
           )}
 
           <Link
-            href="/cuestionario"
+            href={hrefCuestionario}
             className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-6 transition-all hover:border-emerald-500 hover:bg-white hover:shadow-md"
           >
             <div>

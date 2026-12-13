@@ -21,15 +21,20 @@ export interface ResultadoImportacionCandidatosDTO {
   creados: number;
   actualizados: number;
   eliminados: number;
+  sinCambios: number;
   cantidadErrores: number;
   errores: string[];
 }
 
 export async function importarCandidatosCsv(
-  archivo: File
+  archivo: File,
+  idUsuario?: number | null
 ): Promise<ResultadoImportacionCandidatosDTO> {
   const formData = new FormData();
   formData.append("archivo", archivo);
+  if (idUsuario != null) {
+    formData.append("idUsuario", String(idUsuario));
+  }
 
   return requestApi<ResultadoImportacionCandidatosDTO>(
     "/api/candidatos/importar",

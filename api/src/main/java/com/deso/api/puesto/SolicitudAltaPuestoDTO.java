@@ -11,6 +11,9 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/**
+ * Datos de entrada para el alta de un puesto o función (CU09).
+ */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -35,4 +38,6 @@ public class SolicitudAltaPuestoDTO {
     @NotEmpty(message = "Debe asignar al menos una competencia al puesto")
     @Valid
     private List<CompetenciaPuestoSolicitudDTO> competencias;
+
+    private Integer idUsuario;
 }

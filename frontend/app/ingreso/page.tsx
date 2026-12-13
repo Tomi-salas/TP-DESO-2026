@@ -44,7 +44,8 @@ export default function IngresoPage() {
     e.preventDefault();
     setError(null);
 
-    if (!nombreUsuario.trim() || !contrasena.trim()) {
+    const usuarioLimpio = nombreUsuario.trim().toUpperCase();
+    if (!usuarioLimpio || !contrasena.trim()) {
       setError("Debe ingresar el nombre de usuario y la contraseña.");
       return;
     }
@@ -52,12 +53,14 @@ export default function IngresoPage() {
     setCargando(true);
     try {
       const sesion = await autenticarConsultor({
-        nombreUsuario: nombreUsuario.trim().toUpperCase(),
+        nombreUsuario: usuarioLimpio,
         contrasena,
       });
       guardarSesion(sesion);
       router.push("/");
     } catch (err) {
+      setNombreUsuario("");
+      setContrasena("");
       if (err instanceof ApiError) {
         setError(err.message);
       } else {
@@ -72,8 +75,16 @@ export default function IngresoPage() {
     e.preventDefault();
     setError(null);
 
-    if (!nroDocumento.trim() || !claveAcceso.trim()) {
+    const nroLimpio = nroDocumento.trim().toUpperCase();
+    const claveLimpia = claveAcceso.trim();
+
+    if (!nroLimpio || !claveLimpia) {
       setError("Debe ingresar tipo y número de documento junto con la clave.");
+      return;
+    }
+
+    if (claveLimpia.length !== 8) {
+      setError("La clave de acceso debe tener exactamente 8 caracteres.");
       return;
     }
 
@@ -81,12 +92,18 @@ export default function IngresoPage() {
     try {
       const sesion = await autenticarCandidato({
         tipoDocumento: tipoDocumento.trim().toUpperCase(),
-        nroDocumento: nroDocumento.trim(),
-        claveAcceso: claveAcceso.trim().toUpperCase(),
+        nroDocumento: nroLimpio,
+        claveAcceso: claveLimpia,
       });
       guardarSesion(sesion);
-      router.push("/cuestionario");
+      router.push(
+        sesion.legajo
+          ? `/cuestionario?legajo=${sesion.legajo}`
+          : "/cuestionario"
+      );
     } catch (err) {
+      setNroDocumento("");
+      setClaveAcceso("");
       if (err instanceof ApiError) {
         setError(err.message);
       } else {
@@ -139,7 +156,6 @@ export default function IngresoPage() {
           </div>
         )}
 
-        {/* Selector de perfil */}
         <div className="mt-6 grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
           <button
             type="button"
@@ -186,6 +202,7 @@ export default function IngresoPage() {
               <input
                 id="usuario"
                 type="text"
+                maxLength={15}
                 autoComplete="username"
                 value={nombreUsuario}
                 onChange={(e) => setNombreUsuario(e.target.value.toUpperCase())}
@@ -204,6 +221,7 @@ export default function IngresoPage() {
               <input
                 id="contrasena"
                 type="password"
+                maxLength={20}
                 autoComplete="current-password"
                 value={contrasena}
                 onChange={(e) => setContrasena(e.target.value)}
@@ -239,7 +257,7 @@ export default function IngresoPage() {
                   <option value="DNI">DNI</option>
                   <option value="LE">LE</option>
                   <option value="LC">LC</option>
-                  <option value="PASAPORTE">PASAPORTE</option>
+                  <option value="PP">PP</option>
                 </select>
               </div>
 
@@ -254,9 +272,9 @@ export default function IngresoPage() {
                   id="nroDoc"
                   type="text"
                   value={nroDocumento}
-                  onChange={(e) => setNroDocumento(e.target.value)}
+                  onChange={(e) => setNroDocumento(e.target.value.toUpperCase())}
                   placeholder="Ej: 40333444"
-                  className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200"
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm uppercase text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200"
                 />
               </div>
             </div>
@@ -266,15 +284,17 @@ export default function IngresoPage() {
                 htmlFor="claveAcceso"
                 className="block text-sm font-semibold text-slate-700"
               >
-                Clave de acceso al cuestionario
+                Clave de acceso al cuestionario (8 caracteres)
               </label>
               <input
                 id="claveAcceso"
-                type="text"
+                type="password"
+                maxLength={8}
+                autoComplete="off"
                 value={claveAcceso}
-                onChange={(e) => setClaveAcceso(e.target.value.toUpperCase())}
-                placeholder="Ej: ABCD1234"
-                className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2 font-mono text-sm uppercase tracking-wider text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200"
+                onChange={(e) => setClaveAcceso(e.target.value)}
+                placeholder="••••••••"
+                className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2 font-mono text-sm tracking-wider text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200"
               />
             </div>
 

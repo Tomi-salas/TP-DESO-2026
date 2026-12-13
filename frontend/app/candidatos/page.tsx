@@ -18,7 +18,6 @@ import {
 export default function CandidatosPage() {
   const [sesion, setSesion] = useState<SesionUsuario | null>(null);
 
-  // Estado de importación CSV
   const inputArchivoRef = useRef<HTMLInputElement | null>(null);
   const [archivo, setArchivo] = useState<File | null>(null);
   const [importando, setImportando] = useState(false);
@@ -26,7 +25,6 @@ export default function CandidatosPage() {
   const [resultado, setResultado] =
     useState<ResultadoImportacionCandidatosDTO | null>(null);
 
-  // Estado de búsqueda y nómina
   const [filtroApellido, setFiltroApellido] = useState("");
   const [filtroNombre, setFiltroNombre] = useState("");
   const [filtroNroCandidato, setFiltroNroCandidato] = useState("");
@@ -92,7 +90,7 @@ export default function CandidatosPage() {
 
     setImportando(true);
     try {
-      const resp = await importarCandidatosCsv(archivo);
+      const resp = await importarCandidatosCsv(archivo, sesion?.idUsuario);
       setResultado(resp);
       setArchivo(null);
       if (inputArchivoRef.current) {
@@ -142,6 +140,9 @@ export default function CandidatosPage() {
   };
 
   if (sesion?.rol === "CANDIDATO") {
+    const hrefCuestionario = sesion.legajo
+      ? `/cuestionario?legajo=${sesion.legajo}`
+      : "/cuestionario";
     return (
       <div className="mx-auto max-w-2xl px-6 py-12">
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-8 shadow-sm">
@@ -155,7 +156,7 @@ export default function CandidatosPage() {
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
             <Link
-              href="/cuestionario"
+              href={hrefCuestionario}
               className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 transition-colors"
             >
               Ir a Realizar Cuestionario
@@ -174,7 +175,6 @@ export default function CandidatosPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-6 py-8">
-      {/* Encabezado e Importación CSV */}
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <span className="inline-block rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-sky-800">
           CU 06 · Consultor
@@ -203,12 +203,13 @@ export default function CandidatosPage() {
                 id="archivoCsv"
                 type="file"
                 accept=".csv,text/csv"
+                disabled={importando}
                 onChange={(e) => {
                   const seleccionado = e.target.files?.[0] ?? null;
                   setArchivo(seleccionado);
                   setErrorImportacion(null);
                 }}
-                className="block w-full text-sm text-slate-600 file:mr-4 file:rounded-lg file:border-0 file:bg-sky-600 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-sky-700"
+                className="block w-full text-sm text-slate-600 file:mr-4 file:rounded-lg file:border-0 file:bg-sky-600 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-sky-700 disabled:opacity-50"
               />
               {archivo && (
                 <p className="text-xs text-slate-600">
@@ -234,13 +235,29 @@ export default function CandidatosPage() {
                   type="button"
                   onClick={handleLimpiarArchivo}
                   disabled={importando}
-                  className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100 transition-colors"
+                  className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50 transition-colors"
                 >
                   Limpiar
                 </button>
               )}
             </div>
           </div>
+
+          {importando && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="rounded-xl border border-sky-200 bg-sky-50 p-4"
+            >
+              <div className="flex items-center justify-between text-xs font-semibold text-sky-900">
+                <span>Procesando archivo CSV y validando candidatos...</span>
+                <span className="animate-pulse">En curso</span>
+              </div>
+              <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-sky-200">
+                <div className="h-full w-2/3 animate-pulse rounded-full bg-sky-600" />
+              </div>
+            </div>
+          )}
 
           {errorImportacion && (
             <div
@@ -252,7 +269,6 @@ export default function CandidatosPage() {
           )}
         </form>
 
-        {/* Resumen de la importación */}
         {resultado && (
           <div className="mt-6 space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -272,7 +288,7 @@ export default function CandidatosPage() {
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
               <div className="rounded-lg border border-slate-200 bg-white p-3 text-center">
                 <p className="text-xs font-medium uppercase text-slate-500">
                   Total filas
@@ -305,6 +321,14 @@ export default function CandidatosPage() {
                   {resultado.eliminados}
                 </p>
               </div>
+              <div className="rounded-lg border border-slate-300 bg-slate-100 p-3 text-center">
+                <p className="text-xs font-medium uppercase text-slate-600">
+                  Sin cambios
+                </p>
+                <p className="mt-1 text-2xl font-bold text-slate-800">
+                  {resultado.sinCambios ?? 0}
+                </p>
+              </div>
               <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-center">
                 <p className="text-xs font-medium uppercase text-red-700">
                   Errores
@@ -331,7 +355,6 @@ export default function CandidatosPage() {
         )}
       </section>
 
-      {/* Consulta de candidatos */}
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>

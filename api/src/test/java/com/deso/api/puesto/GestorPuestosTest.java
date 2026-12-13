@@ -7,9 +7,12 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.deso.api.auditoria.GestorDeAuditoria;
 import com.deso.api.competencia.Competencia;
 import com.deso.api.competencia.ICompetenciaDAO;
-import com.deso.api.configuracion.ExcepcionApi;
+import com.deso.api.excepciones.ConflictoNegocioException;
+import com.deso.api.excepciones.RecursoNoEncontradoException;
+import com.deso.api.excepciones.ReglaNegocioException;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -17,7 +20,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
 
 @ExtendWith(MockitoExtension.class)
 class GestorPuestosTest {
@@ -28,11 +30,14 @@ class GestorPuestosTest {
     @Mock
     private ICompetenciaDAO competenciaDAO;
 
+    @Mock
+    private GestorDeAuditoria gestorDeAuditoria;
+
     @InjectMocks
     private GestorPuestos gestorPuestos;
 
     @Test
-    void darDeAltaPuesto_exitosoPorIdYPorCodigoCompetencia() {
+    void darDeAltaPuesto_exitosoPorIdYPorCodigoCompetenciaYRegistraAuditoria() {
         Competencia comp1 = crearCompetencia(1, 101, "JAVA", true);
         Competencia comp2 = crearCompetencia(2, 102, "SQL", true);
 
@@ -44,7 +49,8 @@ class GestorPuestosTest {
                 List.of(
                         new CompetenciaPuestoSolicitudDTO(1, null, 8.0),
                         new CompetenciaPuestoSolicitudDTO(null, 102, 6.5)
-                )
+                ),
+                2
         );
 
         when(puestoDAO.buscarPorCodigo(500)).thenReturn(Optional.empty());
@@ -68,67 +74,59 @@ class GestorPuestosTest {
         assertEquals("JAVA", resultado.getCompetencias().get(0).getNombreCompetencia());
         assertEquals(6.5, resultado.getCompetencias().get(1).getPuntajeMinimo());
         verify(puestoDAO).guardar(any(Puesto.class));
+        verify(gestorDeAuditoria).registrar(2, "ALTA", "Puesto", 10);
     }
 
     @Test
-    void darDeAltaPuesto_validacionesBasicasInvalidas_lanzaBadRequest() {
+    void darDeAltaPuesto_validacionesBasicasInvalidas_lanzaReglaNegocio() {
         SolicitudAltaPuestoDTO codigoInvalido = new SolicitudAltaPuestoDTO(
                 0, "Dev", "Empresa", "Desc",
-                List.of(new CompetenciaPuestoSolicitudDTO(1, null, 7.0))
+                List.of(new CompetenciaPuestoSolicitudDTO(1, null, 7.0)),
+                null
         );
-        assertEquals(
-                HttpStatus.BAD_REQUEST,
-                assertThrows(ExcepcionApi.class, () -> gestorPuestos.darDeAltaPuesto(codigoInvalido)).getEstado()
-        );
+        assertThrows(ReglaNegocioException.class, () -> gestorPuestos.darDeAltaPuesto(codigoInvalido));
 
         SolicitudAltaPuestoDTO nombreVacio = new SolicitudAltaPuestoDTO(
                 501, "   ", "Empresa", "Desc",
-                List.of(new CompetenciaPuestoSolicitudDTO(1, null, 7.0))
+                List.of(new CompetenciaPuestoSolicitudDTO(1, null, 7.0)),
+                null
         );
-        assertEquals(
-                HttpStatus.BAD_REQUEST,
-                assertThrows(ExcepcionApi.class, () -> gestorPuestos.darDeAltaPuesto(nombreVacio)).getEstado()
-        );
+        assertThrows(ReglaNegocioException.class, () -> gestorPuestos.darDeAltaPuesto(nombreVacio));
 
         SolicitudAltaPuestoDTO sinCompetencias = new SolicitudAltaPuestoDTO(
-                502, "Dev", "Empresa", "Desc", List.of()
+                502, "Dev", "Empresa", "Desc", List.of(), null
         );
-        assertEquals(
-                HttpStatus.BAD_REQUEST,
-                assertThrows(ExcepcionApi.class, () -> gestorPuestos.darDeAltaPuesto(sinCompetencias)).getEstado()
-        );
+        assertThrows(ReglaNegocioException.class, () -> gestorPuestos.darDeAltaPuesto(sinCompetencias));
     }
 
     @Test
-    void darDeAltaPuesto_codigoDuplicado_lanzaConflict() {
+    void darDeAltaPuesto_codigoDuplicado_lanzaConflicto() {
         SolicitudAltaPuestoDTO solicitud = crearSolicitudBase(500);
         when(puestoDAO.buscarPorCodigo(500)).thenReturn(Optional.of(new Puesto()));
 
-        ExcepcionApi ex = assertThrows(ExcepcionApi.class, () -> gestorPuestos.darDeAltaPuesto(solicitud));
-        assertEquals(HttpStatus.CONFLICT, ex.getEstado());
+        assertThrows(ConflictoNegocioException.class, () -> gestorPuestos.darDeAltaPuesto(solicitud));
     }
 
     @Test
-    void darDeAltaPuesto_nombreActivoEnMismaEmpresa_lanzaConflict() {
+    void darDeAltaPuesto_nombreActivoEnMismaEmpresa_lanzaConflicto() {
         SolicitudAltaPuestoDTO solicitud = crearSolicitudBase(500);
         when(puestoDAO.buscarPorCodigo(500)).thenReturn(Optional.empty());
         when(puestoDAO.existeNombreActivoEnEmpresa("ANALISTA QA", "ACME", null)).thenReturn(true);
 
-        ExcepcionApi ex = assertThrows(ExcepcionApi.class, () -> gestorPuestos.darDeAltaPuesto(solicitud));
-        assertEquals(HttpStatus.CONFLICT, ex.getEstado());
+        assertThrows(ConflictoNegocioException.class, () -> gestorPuestos.darDeAltaPuesto(solicitud));
     }
 
     @Test
-    void darDeAltaPuesto_puntajeFueraDeRango_lanzaBadRequest() {
+    void darDeAltaPuesto_puntajeFueraDeRango_lanzaReglaNegocio() {
         SolicitudAltaPuestoDTO solicitud = new SolicitudAltaPuestoDTO(
                 500, "Analista QA", "Acme", "Testing",
-                List.of(new CompetenciaPuestoSolicitudDTO(1, null, 11.0))
+                List.of(new CompetenciaPuestoSolicitudDTO(1, null, 11.0)),
+                null
         );
         when(puestoDAO.buscarPorCodigo(500)).thenReturn(Optional.empty());
         when(puestoDAO.existeNombreActivoEnEmpresa("ANALISTA QA", "ACME", null)).thenReturn(false);
 
-        ExcepcionApi ex = assertThrows(ExcepcionApi.class, () -> gestorPuestos.darDeAltaPuesto(solicitud));
-        assertEquals(HttpStatus.BAD_REQUEST, ex.getEstado());
+        assertThrows(ReglaNegocioException.class, () -> gestorPuestos.darDeAltaPuesto(solicitud));
     }
 
     @Test
@@ -139,35 +137,29 @@ class GestorPuestosTest {
         // Sin ID ni código
         SolicitudAltaPuestoDTO sinReferencia = new SolicitudAltaPuestoDTO(
                 500, "Analista QA", "Acme", "Testing",
-                List.of(new CompetenciaPuestoSolicitudDTO(null, null, 5.0))
+                List.of(new CompetenciaPuestoSolicitudDTO(null, null, 5.0)),
+                null
         );
-        assertEquals(
-                HttpStatus.BAD_REQUEST,
-                assertThrows(ExcepcionApi.class, () -> gestorPuestos.darDeAltaPuesto(sinReferencia)).getEstado()
-        );
+        assertThrows(ReglaNegocioException.class, () -> gestorPuestos.darDeAltaPuesto(sinReferencia));
 
         // Inexistente por ID
         when(competenciaDAO.buscarPorId(99)).thenReturn(Optional.empty());
         SolicitudAltaPuestoDTO inexistente = new SolicitudAltaPuestoDTO(
                 500, "Analista QA", "Acme", "Testing",
-                List.of(new CompetenciaPuestoSolicitudDTO(99, null, 5.0))
+                List.of(new CompetenciaPuestoSolicitudDTO(99, null, 5.0)),
+                null
         );
-        assertEquals(
-                HttpStatus.NOT_FOUND,
-                assertThrows(ExcepcionApi.class, () -> gestorPuestos.darDeAltaPuesto(inexistente)).getEstado()
-        );
+        assertThrows(RecursoNoEncontradoException.class, () -> gestorPuestos.darDeAltaPuesto(inexistente));
 
         // Inactiva
         Competencia inactiva = crearCompetencia(3, 103, "COBOL", false);
         when(competenciaDAO.buscarPorCodigo(103)).thenReturn(Optional.of(inactiva));
         SolicitudAltaPuestoDTO compInactiva = new SolicitudAltaPuestoDTO(
                 500, "Analista QA", "Acme", "Testing",
-                List.of(new CompetenciaPuestoSolicitudDTO(null, 103, 5.0))
+                List.of(new CompetenciaPuestoSolicitudDTO(null, 103, 5.0)),
+                null
         );
-        assertEquals(
-                HttpStatus.BAD_REQUEST,
-                assertThrows(ExcepcionApi.class, () -> gestorPuestos.darDeAltaPuesto(compInactiva)).getEstado()
-        );
+        assertThrows(ReglaNegocioException.class, () -> gestorPuestos.darDeAltaPuesto(compInactiva));
 
         // Duplicada en el mismo puesto
         Competencia activa = crearCompetencia(1, 101, "JAVA", true);
@@ -177,12 +169,10 @@ class GestorPuestosTest {
                 List.of(
                         new CompetenciaPuestoSolicitudDTO(1, null, 6.0),
                         new CompetenciaPuestoSolicitudDTO(1, null, 8.0)
-                )
+                ),
+                null
         );
-        assertEquals(
-                HttpStatus.BAD_REQUEST,
-                assertThrows(ExcepcionApi.class, () -> gestorPuestos.darDeAltaPuesto(duplicada)).getEstado()
-        );
+        assertThrows(ReglaNegocioException.class, () -> gestorPuestos.darDeAltaPuesto(duplicada));
     }
 
     @Test
@@ -212,11 +202,10 @@ class GestorPuestosTest {
         PuestoDTO encontrado = gestorPuestos.buscarPorCodigo(200);
         assertEquals("DEV", encontrado.getNombre());
 
-        ExcepcionApi noEncontrado = assertThrows(
-                ExcepcionApi.class,
+        assertThrows(
+                RecursoNoEncontradoException.class,
                 () -> gestorPuestos.buscarPorCodigo(999)
         );
-        assertEquals(HttpStatus.NOT_FOUND, noEncontrado.getEstado());
 
         assertEquals(List.of("ACME", "GLOBANT"), gestorPuestos.listarEmpresasActivas());
     }
@@ -227,7 +216,8 @@ class GestorPuestosTest {
                 "Analista QA",
                 "Acme",
                 "Testing funcional",
-                List.of(new CompetenciaPuestoSolicitudDTO(1, null, 7.0))
+                List.of(new CompetenciaPuestoSolicitudDTO(1, null, 7.0)),
+                null
         );
     }
 

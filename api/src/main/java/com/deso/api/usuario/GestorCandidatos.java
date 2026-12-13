@@ -1,66 +1,79 @@
 package com.deso.api.usuario;
 
-import com.deso.api.auditoria.IRegistroEjecucionProcesoDAO;
-import com.deso.api.auditoria.RegistroEjecucionProceso;
-import com.deso.api.configuracion.ExcepcionApi;
+import com.deso.api.auditoria.GestorDeAuditoria;
+import com.deso.api.excepciones.ReglaNegocioException;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+/**
+ * Gestor del CU06 encargado de importar la nómina de candidatos desde CSV,
+ * auditar cada alta, modificación o baja en {@code registro_auditoria} y consultar candidatos.
+ */
 @Service
 @RequiredArgsConstructor
 public class GestorCandidatos {
 
     private static final int CANTIDAD_COLUMNAS_ESPERADAS = 11;
     private static final DateTimeFormatter FORMATO_FECHA_BARRAS = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final Set<String> TIPOS_DOCUMENTO_VALIDOS = Set.of("DNI", "LE", "LC", "PP");
+    private static final Set<String> GENEROS_VALIDOS = Set.of("H", "M");
 
     private final IUsuarioDAO usuarioDAO;
     private final ICandidatoDAO candidatoDAO;
-    private final IRegistroEjecucionProcesoDAO registroProcesoDAO;
+    private final GestorDeAuditoria gestorDeAuditoria;
 
     @Transactional
     public ResultadoImportacionCandidatosDTO importarDesdeCsv(MultipartFile archivo) {
+        return importarDesdeCsv(archivo, null);
+    }
+
+    @Transactional
+    public ResultadoImportacionCandidatosDTO importarDesdeCsv(MultipartFile archivo, Integer idUsuario) {
         if (archivo == null || archivo.isEmpty()) {
-            throw new ExcepcionApi(HttpStatus.BAD_REQUEST, "Debe seleccionar un archivo CSV con datos");
+            throw new ReglaNegocioException("Debe seleccionar un archivo CSV con datos");
         }
 
         String nombreArchivo = archivo.getOriginalFilename();
         if (nombreArchivo != null && !nombreArchivo.toLowerCase().endsWith(".csv")) {
-            throw new ExcepcionApi(HttpStatus.BAD_REQUEST, "El archivo debe tener extensión .csv");
+            throw new ReglaNegocioException("El archivo debe tener extensión .csv");
         }
 
         int totalFilas = 0;
         int creados = 0;
         int actualizados = 0;
         int eliminados = 0;
+        int sinCambios = 0;
         List<String> errores = new ArrayList<>();
+        Set<Integer> legajosProcesados = new HashSet<>();
+        Set<String> documentosProcesados = new HashSet<>();
 
         try (BufferedReader lector = new BufferedReader(
                 new InputStreamReader(archivo.getInputStream(), StandardCharsets.UTF_8))) {
 
             String cabecera = lector.readLine();
             if (cabecera == null || cabecera.isBlank()) {
-                throw new ExcepcionApi(HttpStatus.BAD_REQUEST, "El archivo CSV está vacío");
+                throw new ReglaNegocioException("El archivo CSV está vacío");
             }
 
             cabecera = quitarBom(cabecera);
             String[] columnasCabecera = cabecera.split(";", -1);
             if (columnasCabecera.length != CANTIDAD_COLUMNAS_ESPERADAS) {
-                throw new ExcepcionApi(
-                        HttpStatus.BAD_REQUEST,
+                throw new ReglaNegocioException(
                         "La cabecera del CSV debe contener exactamente 11 columnas separadas por ';'"
                 );
             }
@@ -74,26 +87,28 @@ public class GestorCandidatos {
                 }
                 totalFilas++;
 
-                String resultado = procesarFila(linea, nroFila, errores);
-                if ("CREADO".equals(resultado)) {
-                    creados++;
-                } else if ("ACTUALIZADO".equals(resultado)) {
-                    actualizados++;
-                } else if ("ELIMINADO".equals(resultado)) {
-                    eliminados++;
+                String resultado = procesarFila(
+                        linea, nroFila, idUsuario, errores, legajosProcesados, documentosProcesados);
+                switch (resultado) {
+                    case "CREADO" -> creados++;
+                    case "ACTUALIZADO" -> actualizados++;
+                    case "ELIMINADO" -> eliminados++;
+                    case "SIN_CAMBIOS" -> sinCambios++;
+                    default -> {
+                        // ERROR ya acumulado en la lista de errores
+                    }
                 }
             }
         } catch (IOException ex) {
-            throw new ExcepcionApi(HttpStatus.BAD_REQUEST, "No se pudo leer el archivo CSV");
+            throw new ReglaNegocioException("No se pudo leer el archivo CSV");
         }
-
-        registrarEjecucion(totalFilas, creados, actualizados, eliminados, errores.size());
 
         return ResultadoImportacionCandidatosDTO.builder()
                 .totalFilas(totalFilas)
                 .creados(creados)
                 .actualizados(actualizados)
                 .eliminados(eliminados)
+                .sinCambios(sinCambios)
                 .cantidadErrores(errores.size())
                 .errores(errores)
                 .build();
@@ -111,7 +126,13 @@ public class GestorCandidatos {
                 .toList();
     }
 
-    private String procesarFila(String linea, int nroFila, List<String> errores) {
+    private String procesarFila(
+            String linea,
+            int nroFila,
+            Integer idUsuario,
+            List<String> errores,
+            Set<Integer> legajosProcesados,
+            Set<String> documentosProcesados) {
         String[] campos = linea.split(";", -1);
         if (campos.length != CANTIDAD_COLUMNAS_ESPERADAS) {
             errores.add("Fila " + nroFila + ": se esperaban 11 columnas y se encontraron " + campos.length);
@@ -124,9 +145,14 @@ public class GestorCandidatos {
             return "ERROR";
         }
 
+        if (legajosProcesados.contains(legajo)) {
+            errores.add("Fila " + nroFila + ": el número de candidato " + legajo + " está repetido en el CSV");
+            return "ERROR";
+        }
+
         String apellido = campos[1].trim().toUpperCase();
         String nombre = campos[2].trim().toUpperCase();
-        String nroDoc = campos[3].trim();
+        String nroDoc = campos[3].trim().toUpperCase();
         String tipoDoc = campos[4].trim().toUpperCase();
         String fechaTexto = campos[5].trim();
         String generoTexto = campos[6].trim().toUpperCase();
@@ -143,18 +169,28 @@ public class GestorCandidatos {
         Optional<Candidato> candidatoExistenteOpt = candidatoDAO.buscarPorLegajo(legajo);
 
         if (eliminado) {
+            legajosProcesados.add(legajo);
             if (candidatoExistenteOpt.isEmpty()) {
-                errores.add("Fila " + nroFila + ": no existe candidato con número " + legajo + " para eliminar");
-                return "ERROR";
+                return "SIN_CAMBIOS";
             }
             Candidato candidato = candidatoExistenteOpt.get();
+            if (!Boolean.TRUE.equals(candidato.getEstaActivo())) {
+                return "SIN_CAMBIOS";
+            }
             candidato.setEstaActivo(false);
             candidatoDAO.modificar(candidato);
+            gestorDeAuditoria.registrar(idUsuario, "BAJA", "Candidato", obtenerIdAuditoria(candidato));
             return "ELIMINADO";
         }
 
         if (apellido.isEmpty() || nombre.isEmpty() || nroDoc.isEmpty() || tipoDoc.isEmpty()) {
             errores.add("Fila " + nroFila + ": apellido, nombre, tipo y número de documento son obligatorios");
+            return "ERROR";
+        }
+
+        if (!TIPOS_DOCUMENTO_VALIDOS.contains(tipoDoc)) {
+            errores.add("Fila " + nroFila + ": tipo de documento inválido (" + tipoDoc
+                    + "). Valores permitidos: DNI, LE, LC, PP");
             return "ERROR";
         }
 
@@ -169,29 +205,62 @@ public class GestorCandidatos {
 
         Character genero = null;
         if (!generoTexto.isEmpty()) {
-            if (generoTexto.length() != 1) {
-                errores.add("Fila " + nroFila + ": el género debe tener un solo carácter");
+            if (!GENEROS_VALIDOS.contains(generoTexto)) {
+                errores.add("Fila " + nroFila + ": género inválido (" + generoTexto
+                        + "). Valores permitidos: H o M");
                 return "ERROR";
             }
             genero = generoTexto.charAt(0);
         }
 
+        String claveDocumento = tipoDoc + "|" + nroDoc;
+        if (documentosProcesados.contains(claveDocumento)) {
+            errores.add("Fila " + nroFila + ": el documento " + tipoDoc + " " + nroDoc
+                    + " está repetido en el CSV");
+            return "ERROR";
+        }
+
         if (candidatoExistenteOpt.isPresent()) {
             Candidato candidato = candidatoExistenteOpt.get();
             Usuario usuario = candidato.getUsuario();
+
+            if (Boolean.TRUE.equals(candidato.getEstaActivo())
+                    && datosIdenticos(usuario, apellido, nombre, tipoDoc, nroDoc,
+                    fechaNacimiento, genero, nacionalidad, email, escolaridad)) {
+                legajosProcesados.add(legajo);
+                documentosProcesados.add(claveDocumento);
+                return "SIN_CAMBIOS";
+            }
+
+            boolean cambioDocumento = !igualTextoMayus(usuario.getTipoDocumento(), tipoDoc)
+                    || !igualTextoMayus(usuario.getNroDocumento(), nroDoc);
+            if (cambioDocumento) {
+                Optional<Usuario> usuarioConDocOpt = usuarioDAO.buscarPorDocumento(tipoDoc, nroDoc);
+                if (usuarioConDocOpt.isPresent()
+                        && !Objects.equals(usuarioConDocOpt.get().getIdUsuario(), usuario.getIdUsuario())) {
+                    errores.add("Fila " + nroFila + ": el documento " + tipoDoc + " " + nroDoc
+                            + " ya pertenece a otro usuario");
+                    return "ERROR";
+                }
+            }
+
             actualizarDatosUsuario(usuario, apellido, nombre, tipoDoc, nroDoc,
                     fechaNacimiento, genero, nacionalidad, email, escolaridad);
             candidato.setEstaActivo(true);
             usuarioDAO.modificar(usuario);
             candidatoDAO.modificar(candidato);
+            gestorDeAuditoria.registrar(idUsuario, "MODIFICACION", "Candidato", obtenerIdAuditoria(candidato));
+            legajosProcesados.add(legajo);
+            documentosProcesados.add(claveDocumento);
             return "ACTUALIZADO";
         }
 
         Optional<Usuario> usuarioPorDocOpt = usuarioDAO.buscarPorDocumento(tipoDoc, nroDoc);
         if (usuarioPorDocOpt.isPresent()) {
             Usuario usuarioExistente = usuarioPorDocOpt.get();
-            Optional<Candidato> otroCandidato = usuarioExistente.obtenerRolCandidatoActivo();
-            if (otroCandidato.isPresent() && !otroCandidato.get().getLegajoCandidato().equals(legajo)) {
+            Optional<Candidato> rolCandidatoPrevio = buscarCualquierRolCandidato(usuarioExistente);
+            if (rolCandidatoPrevio.isPresent()
+                    && !rolCandidatoPrevio.get().getLegajoCandidato().equals(legajo)) {
                 errores.add("Fila " + nroFila + ": el documento " + tipoDoc + " " + nroDoc
                         + " ya está asociado a otro candidato");
                 return "ERROR";
@@ -203,6 +272,9 @@ public class GestorCandidatos {
             nuevoCandidato.setEstaActivo(true);
             usuarioExistente.agregarRol(nuevoCandidato);
             usuarioDAO.modificar(usuarioExistente);
+            gestorDeAuditoria.registrar(idUsuario, "ALTA", "Candidato", obtenerIdAuditoria(nuevoCandidato));
+            legajosProcesados.add(legajo);
+            documentosProcesados.add(claveDocumento);
             return "CREADO";
         }
 
@@ -214,7 +286,65 @@ public class GestorCandidatos {
         nuevoCandidato.setEstaActivo(true);
         nuevoUsuario.agregarRol(nuevoCandidato);
         usuarioDAO.guardar(nuevoUsuario);
+        gestorDeAuditoria.registrar(idUsuario, "ALTA", "Candidato", obtenerIdAuditoria(nuevoCandidato));
+        legajosProcesados.add(legajo);
+        documentosProcesados.add(claveDocumento);
         return "CREADO";
+    }
+
+    private Optional<Candidato> buscarCualquierRolCandidato(Usuario usuario) {
+        if (usuario.getRoles() != null) {
+            for (Rol rol : usuario.getRoles()) {
+                if (rol instanceof Candidato candidato) {
+                    return Optional.of(candidato);
+                }
+            }
+        }
+        return usuario.obtenerRolCandidatoActivo();
+    }
+
+    private Integer obtenerIdAuditoria(Candidato candidato) {
+        return candidato.getIdRol() != null ? candidato.getIdRol() : candidato.getLegajoCandidato();
+    }
+
+    private boolean datosIdenticos(
+            Usuario usuario,
+            String apellido,
+            String nombre,
+            String tipoDoc,
+            String nroDoc,
+            LocalDate fechaNacimiento,
+            Character genero,
+            String nacionalidad,
+            String email,
+            String escolaridad) {
+        return igualTextoMayus(usuario.getApellido(), apellido)
+                && igualTextoMayus(usuario.getNombre(), nombre)
+                && igualTextoMayus(usuario.getTipoDocumento(), tipoDoc)
+                && igualTextoMayus(usuario.getNroDocumento(), nroDoc)
+                && Objects.equals(usuario.getFechaNacimiento(), fechaNacimiento)
+                && Objects.equals(usuario.getGenero(), genero)
+                && igualTextoMayus(usuario.getNacionalidad(), nacionalidad)
+                && igualEmail(usuario.getEmail(), email)
+                && igualTextoMayus(usuario.getEscolaridad(), escolaridad);
+    }
+
+    private boolean igualTextoMayus(String actual, String nuevo) {
+        String a = (actual == null || actual.isBlank()) ? null : actual.trim().toUpperCase();
+        String b = (nuevo == null || nuevo.isBlank()) ? null : nuevo.trim().toUpperCase();
+        return Objects.equals(a, b);
+    }
+
+    private boolean igualEmail(String actual, String nuevo) {
+        String a = (actual == null || actual.isBlank()) ? null : actual.trim();
+        String b = (nuevo == null || nuevo.isBlank()) ? null : nuevo.trim();
+        if (a == null && b == null) {
+            return true;
+        }
+        if (a == null || b == null) {
+            return false;
+        }
+        return a.equalsIgnoreCase(b);
     }
 
     private void actualizarDatosUsuario(
@@ -237,24 +367,6 @@ public class GestorCandidatos {
         usuario.setNacionalidad(nacionalidad.isEmpty() ? null : nacionalidad);
         usuario.setEmail(email.isEmpty() ? null : email);
         usuario.setEscolaridad(escolaridad.isEmpty() ? null : escolaridad);
-    }
-
-    private void registrarEjecucion(int total, int creados, int actualizados, int eliminados, int errores) {
-        String detalle = String.format(
-                "Filas: %d | Creados: %d | Actualizados: %d | Eliminados: %d | Errores: %d",
-                total, creados, actualizados, eliminados, errores
-        );
-        if (detalle.length() > 500) {
-            detalle = detalle.substring(0, 500);
-        }
-
-        RegistroEjecucionProceso registro = new RegistroEjecucionProceso();
-        registro.setProceso("IMPORTACION_CANDIDATOS");
-        registro.setAccion("IMPORTAR_CSV");
-        registro.setFecha(LocalDate.now());
-        registro.setHora(LocalTime.now());
-        registro.setDetalle(detalle);
-        registroProcesoDAO.guardar(registro);
     }
 
     private CandidatoDTO convertirADto(Candidato candidato) {

@@ -1,117 +1,90 @@
 package com.deso.api.usuario;
 
-import com.deso.api.configuracion.ExcepcionApi;
 import com.deso.api.cuestionario.Cuestionario;
 import com.deso.api.cuestionario.ICuestionarioDAO;
+import com.deso.api.excepciones.AutenticacionFallidaException;
+import com.deso.api.excepciones.RecursoNoEncontradoException;
+import com.deso.api.excepciones.ReglaNegocioException;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
-import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Gestor del CU01 encargado de coordinar la autenticación de Consultores y Candidatos
+ * delegando la validación al patrón Strategy mediante un mapa de estrategias por {@link TipoDeLogueo}.
+ */
 @Service
-@RequiredArgsConstructor
 public class GestorAutenticacion {
 
+    private final Map<TipoDeLogueo, EstrategiaAutenticacion> estrategias;
     private final IUsuarioDAO usuarioDAO;
-    private final ICandidatoDAO candidatoDAO;
     private final ICuestionarioDAO cuestionarioDAO;
-    private final IAdaptadorLDAP adaptadorLDAP;
 
+    public GestorAutenticacion(
+            List<EstrategiaAutenticacion> listaEstrategias,
+            IUsuarioDAO usuarioDAO,
+            ICuestionarioDAO cuestionarioDAO) {
+        this.estrategias = new EnumMap<>(TipoDeLogueo.class);
+        for (EstrategiaAutenticacion estrategia : listaEstrategias) {
+            this.estrategias.put(estrategia.obtenerTipo(), estrategia);
+        }
+        this.usuarioDAO = usuarioDAO;
+        this.cuestionarioDAO = cuestionarioDAO;
+    }
+
+    /**
+     * Autentica un usuario delegando a la estrategia correspondiente al tipo de logueo.
+     *
+     * @param tipo tipo de logueo (CONSULTOR o CANDIDATO)
+     * @param credenciales datos de acceso del usuario
+     * @return datos del usuario autenticado
+     */
+    @Transactional(noRollbackFor = AutenticacionFallidaException.class)
+    public RespuestaAutenticacionDTO autenticar(
+            TipoDeLogueo tipo, CredencialesAutenticacion credenciales) {
+        EstrategiaAutenticacion estrategia = estrategias.get(tipo);
+        if (estrategia == null) {
+            throw new ReglaNegocioException("Tipo de autenticación no soportado: " + tipo);
+        }
+        return estrategia.autenticar(credenciales);
+    }
+
+    /**
+     * Autentica un Consultor mediante su usuario y contraseña (LDAP).
+     *
+     * @param solicitud credenciales del consultor
+     * @return información de sesión del consultor
+     */
     @Transactional(readOnly = true)
     public RespuestaAutenticacionDTO autenticarConsultor(SolicitudIngresoConsultorDTO solicitud) {
-        String nombreUsuario = solicitud.getNombreUsuario().trim().toUpperCase();
-
-        Usuario usuario = usuarioDAO.buscarPorNombreUsuario(nombreUsuario)
-                .orElseThrow(() -> new ExcepcionApi(
-                        HttpStatus.UNAUTHORIZED,
-                        "Los datos ingresados son incorrectos"
-                ));
-
-        Consultor consultor = usuario.obtenerRolConsultorActivo()
-                .orElseThrow(() -> new ExcepcionApi(
-                        HttpStatus.FORBIDDEN,
-                        "El usuario no posee un rol de consultor activo"
-                ));
-
-        if (!adaptadorLDAP.autenticar(nombreUsuario, solicitud.getContrasena())) {
-            throw new ExcepcionApi(
-                    HttpStatus.UNAUTHORIZED,
-                    "Los datos ingresados son incorrectos"
-            );
-        }
-
-        return RespuestaAutenticacionDTO.builder()
-                .idUsuario(usuario.getIdUsuario())
-                .idRol(consultor.getIdRol())
-                .rol("CONSULTOR")
-                .nombreUsuario(usuario.getNombreUsuario())
-                .nombre(usuario.getNombre())
-                .apellido(usuario.getApellido())
-                .tipoDocumento(usuario.getTipoDocumento())
-                .nroDocumento(usuario.getNroDocumento())
-                .legajo(consultor.getLegajoConsultor())
-                .idCuestionario(null)
-                .build();
+        return autenticar(TipoDeLogueo.CONSULTOR, solicitud);
     }
 
-    @Transactional(readOnly = true)
+    /**
+     * Autentica un Candidato mediante documento y clave de acceso al cuestionario.
+     *
+     * @param solicitud credenciales del candidato
+     * @return información de sesión del candidato
+     */
+    @Transactional(noRollbackFor = AutenticacionFallidaException.class)
     public RespuestaAutenticacionDTO autenticarCandidato(SolicitudIngresoCandidatoDTO solicitud) {
-        String tipoDoc = solicitud.getTipoDocumento().trim().toUpperCase();
-        String nroDoc = solicitud.getNroDocumento().trim();
-        String clave = solicitud.getClaveAcceso().trim();
-
-        Candidato candidato = candidatoDAO.buscarActivoPorDocumento(tipoDoc, nroDoc)
-                .orElseThrow(() -> new ExcepcionApi(
-                        HttpStatus.UNAUTHORIZED,
-                        "Los datos ingresados son incorrectos"
-                ));
-
-        Cuestionario cuestionario = cuestionarioDAO.buscarActivoPorCandidato(candidato.getLegajoCandidato())
-                .orElseThrow(() -> new ExcepcionApi(
-                        HttpStatus.UNAUTHORIZED,
-                        "El candidato no posee un cuestionario activo"
-                ));
-
-        if (!cuestionario.getClaveAcceso().equals(clave)) {
-            throw new ExcepcionApi(
-                    HttpStatus.UNAUTHORIZED,
-                    "Los datos ingresados son incorrectos"
-            );
-        }
-
-        if (cuestionario.getCantidadAccesos() != null
-                && cuestionario.getAccesosPermitidos() != null
-                && cuestionario.getCantidadAccesos() >= cuestionario.getAccesosPermitidos()) {
-            throw new ExcepcionApi(
-                    HttpStatus.FORBIDDEN,
-                    "Se alcanzó la cantidad máxima de accesos permitidos para el cuestionario"
-            );
-        }
-
-        Usuario usuario = candidato.getUsuario();
-
-        return RespuestaAutenticacionDTO.builder()
-                .idUsuario(usuario.getIdUsuario())
-                .idRol(candidato.getIdRol())
-                .rol("CANDIDATO")
-                .nombreUsuario(usuario.getNombreUsuario())
-                .nombre(usuario.getNombre())
-                .apellido(usuario.getApellido())
-                .tipoDocumento(usuario.getTipoDocumento())
-                .nroDocumento(usuario.getNroDocumento())
-                .legajo(candidato.getLegajoCandidato())
-                .idCuestionario(cuestionario.getIdCuestionario())
-                .build();
+        return autenticar(TipoDeLogueo.CANDIDATO, solicitud);
     }
 
+    /**
+     * Recupera los datos de perfil y rol activo de un usuario por su identificador.
+     *
+     * @param idUsuario identificador interno del usuario
+     * @return información del usuario y su rol activo
+     */
     @Transactional(readOnly = true)
     public RespuestaAutenticacionDTO obtenerUsuarioPorId(Integer idUsuario) {
         Usuario usuario = usuarioDAO.buscarPorId(idUsuario)
-                .orElseThrow(() -> new ExcepcionApi(
-                        HttpStatus.NOT_FOUND,
-                        "No existe un usuario con el ID indicado"
-                ));
+                .orElseThrow(() -> new RecursoNoEncontradoException(
+                        "No existe un usuario con el ID indicado"));
 
         Optional<Consultor> consultorOpt = usuario.obtenerRolConsultorActivo();
         if (consultorOpt.isPresent()) {
@@ -149,6 +122,6 @@ public class GestorAutenticacion {
                     .build();
         }
 
-        throw new ExcepcionApi(HttpStatus.FORBIDDEN, "El usuario no tiene un rol activo");
+        throw new ReglaNegocioException("El usuario no tiene un rol activo");
     }
 }

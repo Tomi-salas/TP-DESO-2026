@@ -32,19 +32,48 @@ export default function BarraNavegacion() {
   };
 
   const esCandidato = sesion?.rol === "CANDIDATO";
+  const hrefCuestionario =
+    esCandidato && sesion?.legajo
+      ? `/cuestionario?legajo=${sesion.legajo}`
+      : "/cuestionario";
 
   const enlaces = esCandidato
     ? [
-        { href: "/", label: "Inicio" },
-        { href: "/cuestionario", label: "Realizar Cuestionario (CU26)" },
+        { href: "/", basePath: "/", label: "Inicio" },
+        {
+          href: hrefCuestionario,
+          basePath: "/cuestionario",
+          label: "Realizar Cuestionario (CU26)",
+        },
       ]
     : [
-        { href: "/", label: "Inicio" },
-        { href: "/candidatos", label: "Candidatos (CU06)" },
-        { href: "/puestos", label: "Puestos (CU09)" },
-        { href: "/evaluaciones", label: "Evaluar (CU25)" },
-        { href: "/cuestionario", label: "Cuestionario (CU26)" },
-        { href: "/orden-merito", label: "Orden de Mérito (CU28)" },
+        { href: "/", basePath: "/", label: "Inicio" },
+        {
+          href: "/candidatos",
+          basePath: "/candidatos",
+          label: "Candidatos (CU06)",
+        },
+        { href: "/puestos", basePath: "/puestos", label: "Puestos (CU09)" },
+        {
+          href: "/preguntas",
+          basePath: "/preguntas",
+          label: "Preguntas (CU20-23)",
+        },
+        {
+          href: "/evaluaciones",
+          basePath: "/evaluaciones",
+          label: "Evaluar (CU25)",
+        },
+        {
+          href: "/cuestionario",
+          basePath: "/cuestionario",
+          label: "Cuestionario (CU26)",
+        },
+        {
+          href: "/orden-merito",
+          basePath: "/orden-merito",
+          label: "Orden de Mérito (CU28)",
+        },
       ];
 
   return (
@@ -62,10 +91,10 @@ export default function BarraNavegacion() {
 
         <nav className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
           {enlaces.map((item) => {
-            const activo = pathname === item.href;
+            const activo = pathname === item.basePath;
             return (
               <Link
-                key={item.href}
+                key={item.basePath}
                 href={item.href}
                 className={`rounded-md px-3 py-1.5 transition-colors ${
                   activo

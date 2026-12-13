@@ -19,6 +19,7 @@ public class FactorRequestDTO {
     private Integer codigoCompetencia;
 
     @NotNull(message = "El codigo del factor es obligatorio")
+    @Min(value = 1, message = "El codigo del factor debe ser mayor a 0")
     private Integer codigo;
 
     @NotBlank(message = "El nombre del factor es obligatorio")

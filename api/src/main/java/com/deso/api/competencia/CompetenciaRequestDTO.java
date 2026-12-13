@@ -1,5 +1,6 @@
 package com.deso.api.competencia;
 
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -15,6 +16,7 @@ import lombok.NoArgsConstructor;
 public class CompetenciaRequestDTO {
 
     @NotNull(message = "El codigo de la competencia es obligatorio")
+    @Min(value = 1, message = "El codigo de la competencia debe ser mayor a 0")
     private Integer codigo;
 
     @NotBlank(message = "El nombre de la competencia es obligatorio")

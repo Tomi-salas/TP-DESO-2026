@@ -275,4 +275,47 @@ class GestorOpcionesDeRespuestasTest {
         assertEquals(1, lista.size());
         assertEquals(true, lista.getFirst().getEstructuraBloqueada());
     }
+
+    @Test
+    void buscarOpcionPorId_debeRetornarDTOConItemsYConteosCuandoExiste() {
+        OpcionRespuesta activa = new OpcionRespuesta();
+        activa.setIdOpcionRespuesta(7);
+        activa.setNombre("ESCALA LIKERT");
+        activa.setDescripcion("ESCALA DE SATISFACCION");
+        activa.setEstaActiva(true);
+
+        ItemOpcion item2 = new ItemOpcion(12, activa, 2, "ALTO");
+        ItemOpcion item1 = new ItemOpcion(11, activa, 1, "BAJO");
+        activa.setItems(new ArrayList<>(List.of(item2, item1)));
+
+        when(opcionRespuestaDAO.buscarPorId(7)).thenReturn(Optional.of(activa));
+        when(opcionRespuestaDAO.contarPreguntasActivas(7)).thenReturn(2L);
+        when(opcionRespuestaDAO.contarUsos(7)).thenReturn(3L);
+
+        OpcionRespuestaDTO resultado = gestor.buscarOpcionPorId(7);
+
+        assertNotNull(resultado);
+        assertEquals(7, resultado.getIdOpcionRespuesta());
+        assertEquals("ESCALA LIKERT", resultado.getNombre());
+        assertEquals("ESCALA DE SATISFACCION", resultado.getDescripcion());
+        assertEquals(true, resultado.getEstaActiva());
+        assertEquals(2L, resultado.getCantidadPreguntas());
+        assertEquals(true, resultado.getEstructuraBloqueada());
+        assertEquals(2, resultado.getItems().size());
+        assertEquals(11, resultado.getItems().get(0).getIdItemOpcion());
+        assertEquals(1, resultado.getItems().get(0).getOrdenVisualizacion());
+        assertEquals("BAJO", resultado.getItems().get(0).getDescripcion());
+        assertEquals(12, resultado.getItems().get(1).getIdItemOpcion());
+        assertEquals(2, resultado.getItems().get(1).getOrdenVisualizacion());
+        assertEquals("ALTO", resultado.getItems().get(1).getDescripcion());
+    }
+
+    @Test
+    void buscarOpcionPorId_debeLanzarRecursoNoEncontradoCuandoNoExiste() {
+        when(opcionRespuestaDAO.buscarPorId(404)).thenReturn(Optional.empty());
+
+        assertThrows(RecursoNoEncontradoException.class, () -> gestor.buscarOpcionPorId(404));
+        verify(opcionRespuestaDAO, never()).contarPreguntasActivas(any());
+        verify(opcionRespuestaDAO, never()).contarUsos(any());
+    }
 }

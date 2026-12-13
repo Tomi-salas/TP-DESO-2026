@@ -27,7 +27,7 @@ public class OpcionRespuestaRequestDTO {
 
     @NotNull(message = "Debe indicar la lista de items")
     @Size(min = 2, message = "La opcion de respuesta debe tener al menos 2 items")
-    @Valid
     @Builder.Default
-    private List<ItemOpcionDTO> items = new ArrayList<>();
+    private List<@NotNull(message = "Cada item de respuesta es obligatorio") @Valid ItemOpcionDTO> items =
+            new ArrayList<>();
 }

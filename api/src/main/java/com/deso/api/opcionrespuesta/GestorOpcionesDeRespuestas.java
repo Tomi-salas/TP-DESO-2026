@@ -101,7 +101,10 @@ public class GestorOpcionesDeRespuestas {
         }
         return opcion;
     }
-
+    @Transactional(readOnly = true)
+    public OpcionRespuestaDTO buscarOpcionPorId(Integer idOpcionRespuesta) {
+        return mapearADTO(obtenerOpcionDeRespuesta(idOpcionRespuesta));
+    }
     @Transactional(readOnly = true)
     public List<OpcionRespuestaDTO> buscarOpciones(String filtroNombre) {
         List<OpcionRespuesta> encontradas = opcionRespuestaDAO.buscarPorNombre(filtroNombre);
@@ -223,4 +226,6 @@ public class GestorOpcionesDeRespuestas {
     private String normalizarTexto(String texto) {
         return texto.trim().toUpperCase(Locale.ROOT);
     }
+
+
 }

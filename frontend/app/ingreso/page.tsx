@@ -1,7 +1,9 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { FormEvent, Suspense, useEffect, useRef, useState } from "react";
+import { esRutaConsultor } from "../../components/ProtectorSesion";
 import {
   ApiError,
   EVENTO_SESION,
@@ -15,16 +17,54 @@ import {
 
 type ModoIngreso = "CONSULTOR" | "CANDIDATO";
 
-export default function IngresoPage() {
+function resolverDestinoConsultor(nextParam: string | null): string {
+  if (!nextParam) return "/";
+  if (!nextParam.startsWith("/") || nextParam.startsWith("//")) return "/";
+  return esRutaConsultor(nextParam) ? nextParam : "/";
+}
+
+function IngresoPorParametros() {
+  const searchParams = useSearchParams();
+  const modoInicial: ModoIngreso =
+    searchParams.get("modo")?.toUpperCase() === "CANDIDATO"
+      ? "CANDIDATO"
+      : "CONSULTOR";
+  const tieneNext = Boolean(searchParams.get("next"));
+  const destinoConsultor = resolverDestinoConsultor(searchParams.get("next"));
+
+  return (
+    <IngresoContent
+      key={modoInicial}
+      modoInicial={modoInicial}
+      tieneNext={tieneNext}
+      destinoConsultor={destinoConsultor}
+    />
+  );
+}
+
+function IngresoContent({
+  modoInicial,
+  tieneNext,
+  destinoConsultor,
+}: {
+  modoInicial: ModoIngreso;
+  tieneNext: boolean;
+  destinoConsultor: string;
+}) {
   const router = useRouter();
-  const [modo, setModo] = useState<ModoIngreso>("CONSULTOR");
+
+  const [modo, setModo] = useState<ModoIngreso>(modoInicial);
   const [sesionActual, setSesionActual] = useState<SesionUsuario | null>(null);
 
   // Campos Consultor
+  const usuarioInputRef = useRef<HTMLInputElement | null>(null);
+  const contrasenaInputRef = useRef<HTMLInputElement | null>(null);
   const [nombreUsuario, setNombreUsuario] = useState("");
   const [contrasena, setContrasena] = useState("");
 
   // Campos Candidato
+  const nroDocInputRef = useRef<HTMLInputElement | null>(null);
+  const claveInputRef = useRef<HTMLInputElement | null>(null);
   const [tipoDocumento, setTipoDocumento] = useState("DNI");
   const [nroDocumento, setNroDocumento] = useState("");
   const [claveAcceso, setClaveAcceso] = useState("");
@@ -53,8 +93,14 @@ export default function IngresoPage() {
     setError(null);
 
     const usuarioLimpio = nombreUsuario.trim().toUpperCase();
-    if (!usuarioLimpio || !contrasena.trim()) {
+    if (!usuarioLimpio) {
       setError("Debe ingresar el nombre de usuario y la contraseña.");
+      usuarioInputRef.current?.focus();
+      return;
+    }
+    if (!contrasena.trim()) {
+      setError("Debe ingresar el nombre de usuario y la contraseña.");
+      contrasenaInputRef.current?.focus();
       return;
     }
 
@@ -65,7 +111,7 @@ export default function IngresoPage() {
         contrasena,
       });
       guardarSesion(sesion);
-      router.push("/");
+      router.replace(destinoConsultor);
     } catch (err) {
       setNombreUsuario("");
       setContrasena("");
@@ -74,6 +120,7 @@ export default function IngresoPage() {
       } else {
         setError("No se pudo conectar con el servidor de autenticación.");
       }
+      usuarioInputRef.current?.focus();
     } finally {
       setCargando(false);
     }
@@ -86,13 +133,21 @@ export default function IngresoPage() {
     const nroLimpio = nroDocumento.trim().toUpperCase();
     const claveLimpia = claveAcceso.trim();
 
-    if (!nroLimpio || !claveLimpia) {
+    if (!nroLimpio) {
       setError("Debe ingresar tipo y número de documento junto con la clave.");
+      nroDocInputRef.current?.focus();
+      return;
+    }
+
+    if (!claveLimpia) {
+      setError("Debe ingresar tipo y número de documento junto con la clave.");
+      claveInputRef.current?.focus();
       return;
     }
 
     if (claveLimpia.length !== 8) {
       setError("La clave de acceso debe tener exactamente 8 caracteres.");
+      claveInputRef.current?.focus();
       return;
     }
 
@@ -104,11 +159,7 @@ export default function IngresoPage() {
         claveAcceso: claveLimpia,
       });
       guardarSesion(sesion);
-      router.push(
-        sesion.legajo
-          ? `/cuestionario?legajo=${sesion.legajo}`
-          : "/cuestionario"
-      );
+      router.replace("/cuestionario");
     } catch (err) {
       setNroDocumento("");
       setClaveAcceso("");
@@ -117,6 +168,7 @@ export default function IngresoPage() {
       } else {
         setError("No se pudo conectar con el servidor de autenticación.");
       }
+      nroDocInputRef.current?.focus();
     } finally {
       setCargando(false);
     }
@@ -144,6 +196,16 @@ export default function IngresoPage() {
           .
         </p>
 
+        {tieneNext && !sesionActual && (
+          <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-900">
+            Debe iniciar sesión como <strong>Consultor</strong> para acceder a{" "}
+            <code className="rounded bg-amber-100 px-1 py-0.5 font-mono">
+              {destinoConsultor}
+            </code>
+            .
+          </div>
+        )}
+
         {sesionActual && (
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
             <div>
@@ -154,13 +216,23 @@ export default function IngresoPage() {
                 Perfil {sesionActual.rol} · Legajo {sesionActual.legajo}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={handleCerrarSesionActual}
-              className="rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 transition-colors"
-            >
-              Cambiar usuario
-            </button>
+            <div className="flex items-center gap-2">
+              <Link
+                href={
+                  sesionActual.rol === "CANDIDATO" ? "/cuestionario" : "/"
+                }
+                className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 transition-colors"
+              >
+                Ir al sistema →
+              </Link>
+              <button
+                type="button"
+                onClick={handleCerrarSesionActual}
+                className="rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 transition-colors"
+              >
+                Cerrar sesión
+              </button>
+            </div>
           </div>
         )}
 
@@ -208,6 +280,7 @@ export default function IngresoPage() {
                 Nombre de usuario
               </label>
               <input
+                ref={usuarioInputRef}
                 id="usuario"
                 type="text"
                 maxLength={15}
@@ -227,6 +300,7 @@ export default function IngresoPage() {
                 Contraseña
               </label>
               <input
+                ref={contrasenaInputRef}
                 id="contrasena"
                 type="password"
                 maxLength={20}
@@ -277,6 +351,7 @@ export default function IngresoPage() {
                   Número de documento
                 </label>
                 <input
+                  ref={nroDocInputRef}
                   id="nroDoc"
                   type="text"
                   value={nroDocumento}
@@ -295,6 +370,7 @@ export default function IngresoPage() {
                 Clave de acceso al cuestionario (8 caracteres)
               </label>
               <input
+                ref={claveInputRef}
                 id="claveAcceso"
                 type="password"
                 maxLength={8}
@@ -317,5 +393,19 @@ export default function IngresoPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function IngresoPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-xl px-6 py-12 text-center text-sm text-slate-500">
+          Cargando pantalla de ingreso...
+        </div>
+      }
+    >
+      <IngresoPorParametros />
+    </Suspense>
   );
 }

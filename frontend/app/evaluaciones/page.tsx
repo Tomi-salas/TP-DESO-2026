@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { obtenerIdUsuarioActual } from "@/lib/acceso-api";
 import {
   buscarCandidatosEvaluacion,
   CandidatoParaEvaluarDTO,
@@ -226,15 +227,7 @@ export default function EvaluarCandidatosPage() {
   }
 
   function obtenerIdUsuarioSesion(): number | null {
-    if (typeof window === "undefined") return null;
-    try {
-      const raw = window.localStorage.getItem("capitalhumano_usuario");
-      if (!raw) return null;
-      const parsed = JSON.parse(raw);
-      return typeof parsed?.idUsuario === "number" ? parsed.idUsuario : null;
-    } catch {
-      return null;
-    }
+    return obtenerIdUsuarioActual();
   }
 
   async function manejarFinalizarEvaluacion() {

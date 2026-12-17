@@ -1,9 +1,14 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
-  accederCuestionarioCandidato,
+  EVENTO_SESION,
+  SesionUsuario,
+  cerrarSesion,
+  obtenerSesion,
+} from "@/lib/acceso-api";
+import {
   BloqueCuestionarioDTO,
   CuestionarioDTO,
   finalizarCuestionarioPorTiempo,
@@ -13,7 +18,8 @@ import {
 } from "@/lib/evaluaciones-api";
 
 type VistaCuestionario =
-  | "ACCESO"
+  | "CARGANDO"
+  | "ERROR_CARGA"
   | "INSTRUCCIONES"
   | "ESTADO_BLOQUEADO"
   | "BLOQUE"
@@ -26,22 +32,17 @@ function formatearReloj(segundos: number): string {
   return `${String(min).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
 }
 
-function CompletarCuestionarioContent() {
+export default function CompletarCuestionarioPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const legajoParam = searchParams.get("legajo");
 
-  const [vista, setVista] = useState<VistaCuestionario>("ACCESO");
+  const [sesion, setSesion] = useState<SesionUsuario | null>(() =>
+    obtenerSesion()
+  );
+  const [vista, setVista] = useState<VistaCuestionario>("CARGANDO");
   const [cargando, setCargando] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [avanceMsg, setAvanceMsg] = useState<string | null>(null);
 
-  // Formulario de ingreso del candidato
-  const [tipoDocumento, setTipoDocumento] = useState("DNI");
-  const [nroDocumento, setNroDocumento] = useState("");
-  const [claveAcceso, setClaveAcceso] = useState("");
-
-  // Estado del cuestionario y bloque actual
   const [cuestionario, setCuestionario] = useState<CuestionarioDTO | null>(
     null
   );
@@ -51,7 +52,19 @@ function CompletarCuestionarioContent() {
     Record<number, number>
   >({});
   const [segundosRestantes, setSegundosRestantes] = useState<number>(0);
+
   const cierrePorTiempoEnCurso = useRef(false);
+  const legajoCargadoRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const sincronizar = () => setSesion(obtenerSesion());
+    window.addEventListener(EVENTO_SESION, sincronizar);
+    window.addEventListener("storage", sincronizar);
+    return () => {
+      window.removeEventListener(EVENTO_SESION, sincronizar);
+      window.removeEventListener("storage", sincronizar);
+    };
+  }, []);
 
   const procesarCuestionarioRecibido = useCallback((dto: CuestionarioDTO) => {
     setCuestionario(dto);
@@ -65,14 +78,21 @@ function CompletarCuestionarioContent() {
   }, []);
 
   useEffect(() => {
-    if (!legajoParam) return;
-    const legajo = Number(legajoParam);
-    if (Number.isNaN(legajo) || legajo <= 0) return;
+    if (!sesion || sesion.rol !== "CANDIDATO" || !sesion.legajo) {
+      return;
+    }
+
+    // Evitar doble consumo de accesos en React StrictMode
+    if (legajoCargadoRef.current === sesion.legajo) {
+      return;
+    }
+    legajoCargadoRef.current = sesion.legajo;
 
     (async () => {
       try {
         setCargando(true);
-        const dto = await obtenerCuestionarioPorLegajo(legajo);
+        setErrorMsg(null);
+        const dto = await obtenerCuestionarioPorLegajo(sesion.legajo);
         procesarCuestionarioRecibido(dto);
       } catch (err) {
         setErrorMsg(
@@ -80,21 +100,25 @@ function CompletarCuestionarioContent() {
             ? err.message
             : "No se pudo recuperar el cuestionario del candidato"
         );
+        setVista("ERROR_CARGA");
       } finally {
         setCargando(false);
       }
     })();
-  }, [legajoParam, procesarCuestionarioRecibido]);
+  }, [sesion, procesarCuestionarioRecibido]);
 
-  const forzarCierrePorExpiracion = useCallback(async (idCuestionario: number) => {
-    try {
-      const cerrado = await finalizarCuestionarioPorTiempo(idCuestionario);
-      setCuestionario(cerrado);
-      setVista("FINALIZADO");
-    } catch {
-      setVista("FINALIZADO");
-    }
-  }, []);
+  const forzarCierrePorExpiracion = useCallback(
+    async (idCuestionario: number) => {
+      try {
+        const cerrado = await finalizarCuestionarioPorTiempo(idCuestionario);
+        setCuestionario(cerrado);
+        setVista("FINALIZADO");
+      } catch {
+        setVista("FINALIZADO");
+      }
+    },
+    []
+  );
 
   // Cronómetro regresivo en vivo durante la resolución de bloques
   useEffect(() => {
@@ -117,33 +141,9 @@ function CompletarCuestionarioContent() {
     return () => window.clearInterval(timer);
   }, [vista, bloqueActual, forzarCierrePorExpiracion]);
 
-  async function manejarIngresoCandidato(e: React.FormEvent) {
-    e.preventDefault();
-    setErrorMsg(null);
-    if (!nroDocumento.trim() || !claveAcceso.trim()) {
-      setErrorMsg("Todos los campos de identificación son obligatorios.");
-      return;
-    }
-
-    try {
-      setCargando(true);
-      const dto = await accederCuestionarioCandidato({
-        tipoDocumento,
-        nroDocumento: nroDocumento.trim().toUpperCase(),
-        claveAcceso: claveAcceso.trim(),
-      });
-      procesarCuestionarioRecibido(dto);
-    } catch (err) {
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : "Los datos ingresados no son válidos o no existe un cuestionario para el Candidato"
-      );
-      setNroDocumento("");
-      setClaveAcceso("");
-    } finally {
-      setCargando(false);
-    }
+  function salirAlIngresoCandidato() {
+    cerrarSesion();
+    router.replace("/ingreso?modo=CANDIDATO");
   }
 
   async function manejarIniciarCuestionario() {
@@ -218,90 +218,35 @@ function CompletarCuestionarioContent() {
 
   return (
     <div className="mx-auto max-w-4xl px-6 py-8">
-      {vista === "ACCESO" && (
-        <div className="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
-          <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">
-            CU 26 · Portal del Candidato
-          </span>
-          <h1 className="mt-1 text-2xl font-bold text-slate-900">
-            Realizar Cuestionario
-          </h1>
-          <p className="mt-1 text-xs text-slate-600">
-            Ingrese su tipo y número de documento junto con la clave de acceso
-            de 8 caracteres asignada.
+      {vista === "CARGANDO" && (
+        <div className="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+          <p className="text-sm font-semibold text-slate-800">
+            Preparando cuestionario asignado...
           </p>
+          <p className="mt-1 text-xs text-slate-500">
+            Verificando estado, vigencia e instrucciones.
+          </p>
+        </div>
+      )}
 
-          {errorMsg && (
-            <div
-              role="alert"
-              className="mt-4 rounded-xl border border-red-300 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800"
+      {vista === "ERROR_CARGA" && (
+        <div className="mx-auto max-w-lg rounded-2xl border border-red-200 bg-white p-7 shadow-sm space-y-4">
+          <h1 className="text-xl font-bold text-red-800">
+            No se pudo abrir el cuestionario
+          </h1>
+          <p className="text-sm text-slate-700">
+            {errorMsg ??
+              "El candidato no posee ningún cuestionario activo o en proceso."}
+          </p>
+          <div>
+            <button
+              type="button"
+              onClick={salirAlIngresoCandidato}
+              className="rounded-lg bg-slate-900 px-5 py-2 text-sm font-semibold text-white hover:bg-slate-800"
             >
-              {errorMsg}
-            </div>
-          )}
-
-          <form onSubmit={manejarIngresoCandidato} className="mt-5 space-y-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                Tipo de Documento *
-              </label>
-              <select
-                value={tipoDocumento}
-                onChange={(e) => setTipoDocumento(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
-              >
-                <option value="DNI">DNI</option>
-                <option value="LE">LE</option>
-                <option value="LC">LC</option>
-                <option value="PP">PP</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                Número de Documento *
-              </label>
-              <input
-                type="text"
-                maxLength={20}
-                value={nroDocumento}
-                onChange={(e) => setNroDocumento(e.target.value.toUpperCase())}
-                placeholder="EJ: 40333444"
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm uppercase focus:border-emerald-500 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                Clave de Acceso (8 caracteres) *
-              </label>
-              <input
-                type="password"
-                maxLength={8}
-                value={claveAcceso}
-                onChange={(e) => setClaveAcceso(e.target.value)}
-                placeholder="••••••••"
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono focus:border-emerald-500 focus:outline-none"
-              />
-            </div>
-
-            <div className="flex justify-between gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => router.push("/")}
-                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100"
-              >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                disabled={cargando}
-                className="flex-1 rounded-lg bg-emerald-600 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-              >
-                {cargando ? "Verificando..." : "Ingresar al Cuestionario"}
-              </button>
-            </div>
-          </form>
+              Volver al ingreso
+            </button>
+          </div>
         </div>
       )}
 
@@ -317,10 +262,10 @@ function CompletarCuestionarioContent() {
           <div>
             <button
               type="button"
-              onClick={() => router.push("/")}
+              onClick={salirAlIngresoCandidato}
               className="rounded-lg bg-slate-900 px-5 py-2 text-sm font-semibold text-white hover:bg-slate-800"
             >
-              Aceptar
+              Aceptar y salir
             </button>
           </div>
         </div>
@@ -366,10 +311,10 @@ function CompletarCuestionarioContent() {
           <div className="flex justify-between pt-2">
             <button
               type="button"
-              onClick={() => router.push("/")}
+              onClick={salirAlIngresoCandidato}
               className="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100"
             >
-              Cancelar
+              Cancelar y salir
             </button>
             <button
               type="button"
@@ -399,46 +344,32 @@ function CompletarCuestionarioContent() {
                 {bloqueActual.totalBloques}
               </h2>
             </div>
-
-            <div className="flex items-center gap-4">
-              <div className="w-36 overflow-hidden rounded-full bg-slate-200 h-2.5">
-                <div
-                  className="bg-emerald-600 h-2.5 transition-all"
-                  style={{
-                    width: `${Math.round(
-                      (bloqueActual.numeroBloque / bloqueActual.totalBloques) *
-                        100
-                    )}%`,
-                  }}
-                />
-              </div>
-              <div
-                className={`rounded-xl px-4 py-2 font-mono text-base font-bold ${
-                  segundosRestantes <= 60
-                    ? "bg-red-100 text-red-800 animate-pulse"
-                    : "bg-slate-900 text-white"
-                }`}
-              >
-                ⏱ {formatearReloj(segundosRestantes)}
-              </div>
+            <div
+              className={`rounded-xl px-4 py-2 font-mono text-lg font-bold ${
+                segundosRestantes <= 60
+                  ? "bg-red-100 text-red-700 animate-pulse"
+                  : "bg-slate-900 text-white"
+              }`}
+            >
+              ⏱ {formatearReloj(segundosRestantes)}
             </div>
           </div>
-
-          {avanceMsg && (
-            <div
-              role="status"
-              className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800"
-            >
-              {avanceMsg}
-            </div>
-          )}
 
           {errorMsg && (
             <div
               role="alert"
-              className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
+              className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800"
             >
               {errorMsg}
+            </div>
+          )}
+
+          {avanceMsg && !errorMsg && (
+            <div
+              role="status"
+              className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-800"
+            >
+              {avanceMsg}
             </div>
           )}
 
@@ -529,28 +460,14 @@ function CompletarCuestionarioContent() {
           <div className="pt-2">
             <button
               type="button"
-              onClick={() => router.push("/")}
+              onClick={salirAlIngresoCandidato}
               className="rounded-lg bg-slate-900 px-6 py-2.5 text-sm font-semibold text-white hover:bg-slate-800"
             >
-              Aceptar
+              Aceptar y finalizar sesión
             </button>
           </div>
         </div>
       )}
     </div>
-  );
-}
-
-export default function CompletarCuestionarioPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="mx-auto max-w-4xl px-6 py-12 text-center text-sm text-slate-500">
-          Cargando módulo de cuestionario...
-        </div>
-      }
-    >
-      <CompletarCuestionarioContent />
-    </Suspense>
   );
 }

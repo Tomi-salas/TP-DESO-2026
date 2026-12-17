@@ -10,13 +10,45 @@ import {
   obtenerSesion,
 } from "../lib/acceso-api";
 
+const ENLACES_CONSULTOR = [
+  { href: "/", basePath: "/", label: "Inicio" },
+  { href: "/candidatos", basePath: "/candidatos", label: "Candidatos" },
+  { href: "/puestos", basePath: "/puestos", label: "Puestos" },
+  { href: "/competencias", basePath: "/competencias", label: "Competencias" },
+  { href: "/factores", basePath: "/factores", label: "Factores" },
+  {
+    href: "/opciones-respuesta",
+    basePath: "/opciones-respuesta",
+    label: "Opciones",
+  },
+  { href: "/preguntas", basePath: "/preguntas", label: "Preguntas" },
+  { href: "/evaluaciones", basePath: "/evaluaciones", label: "Evaluar" },
+  {
+    href: "/orden-merito",
+    basePath: "/orden-merito",
+    label: "Orden de Mérito",
+  },
+];
+
+const ENLACES_CANDIDATO = [
+  {
+    href: "/cuestionario",
+    basePath: "/cuestionario",
+    label: "Realizar Cuestionario (CU26)",
+  },
+];
+
 export default function BarraNavegacion() {
-  const pathname = usePathname();
+  const pathname = usePathname() || "/";
   const router = useRouter();
+  const [hidratado, setHidratado] = useState(false);
   const [sesion, setSesion] = useState<SesionUsuario | null>(null);
 
   useEffect(() => {
-    const sincronizar = () => setSesion(obtenerSesion());
+    const sincronizar = () => {
+      setSesion(obtenerSesion());
+      setHidratado(true);
+    };
     sincronizar();
     window.addEventListener(EVENTO_SESION, sincronizar);
     window.addEventListener("storage", sincronizar);
@@ -28,75 +60,28 @@ export default function BarraNavegacion() {
 
   const handleSalir = () => {
     cerrarSesion();
-    router.push("/ingreso");
+    router.replace("/ingreso");
   };
 
-  const esCandidato = sesion?.rol === "CANDIDATO";
-  const hrefCuestionario =
-    esCandidato && sesion?.legajo
-      ? `/cuestionario?legajo=${sesion.legajo}`
-      : "/cuestionario";
+  const enlaces =
+    !hidratado || !sesion
+      ? []
+      : sesion.rol === "CANDIDATO"
+      ? ENLACES_CANDIDATO
+      : ENLACES_CONSULTOR;
 
-  const enlaces = esCandidato
-    ? [
-        { href: "/", basePath: "/", label: "Inicio" },
-        {
-          href: hrefCuestionario,
-          basePath: "/cuestionario",
-          label: "Realizar Cuestionario (CU26)",
-        },
-      ]
-    : [
-        { href: "/", basePath: "/", label: "Inicio" },
-        {
-          href: "/candidatos",
-          basePath: "/candidatos",
-          label: "Candidatos (CU06)",
-        },
-        { href: "/puestos", basePath: "/puestos", label: "Puestos (CU09)" },
-        {
-          href: "/competencias",
-          basePath: "/competencias",
-          label: "Competencias (CU13)",
-        },
-        {
-          href: "/factores",
-          basePath: "/factores",
-          label: "Factores (CU17)",
-        },
-        {
-          href: "/opciones-respuesta",
-          basePath: "/opciones-respuesta",
-          label: "Opciones (CU24/29)",
-        },
-        {
-          href: "/preguntas",
-          basePath: "/preguntas",
-          label: "Preguntas (CU20-23)",
-        },
-        {
-          href: "/evaluaciones",
-          basePath: "/evaluaciones",
-          label: "Evaluar (CU25)",
-        },
-        {
-          href: "/cuestionario",
-          basePath: "/cuestionario",
-          label: "Cuestionario (CU26)",
-        },
-        {
-          href: "/orden-merito",
-          basePath: "/orden-merito",
-          label: "Orden de Mérito (CU28)",
-        },
-      ];
+  const destinoLogo = !sesion
+    ? "/ingreso"
+    : sesion.rol === "CANDIDATO"
+    ? "/cuestionario"
+    : "/";
 
   return (
-    <header className="no-print border-b border-slate-200 bg-slate-900 text-white shadow-sm">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-3.5">
+    <header className="no-print border-b border-slate-800 bg-slate-900 text-white shadow-sm">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-6 py-3">
         <Link
-          href="/"
-          className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-white hover:text-sky-300 transition-colors"
+          href={destinoLogo}
+          className="flex shrink-0 items-center gap-2.5 text-lg font-bold tracking-tight text-white hover:text-sky-300 transition-colors"
         >
           <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-sky-500 text-sm font-extrabold text-slate-950">
             CH
@@ -104,33 +89,44 @@ export default function BarraNavegacion() {
           <span>Capit@l Humano</span>
         </Link>
 
-        <nav className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
-          {enlaces.map((item) => {
-            const activo = pathname === item.basePath;
-            return (
-              <Link
-                key={item.basePath}
-                href={item.href}
-                className={`rounded-md px-3 py-1.5 transition-colors ${
-                  activo
-                    ? "bg-sky-600 text-white"
-                    : "text-slate-200 hover:bg-slate-800 hover:text-white"
-                }`}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
+        {enlaces.length > 0 && (
+          <nav
+            aria-label="Navegación principal"
+            className="flex flex-wrap items-center gap-1 text-xs font-semibold sm:text-sm"
+          >
+            {enlaces.map((item) => {
+              const activo =
+                item.basePath === "/"
+                  ? pathname === "/"
+                  : pathname === item.basePath ||
+                    pathname.startsWith(`${item.basePath}/`);
+              return (
+                <Link
+                  key={item.basePath}
+                  href={item.href}
+                  className={`rounded-md px-2.5 py-1.5 transition-colors ${
+                    activo
+                      ? "bg-sky-600 text-white"
+                      : "text-slate-200 hover:bg-slate-800 hover:text-white"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+        )}
 
-        <div className="flex items-center gap-3 text-sm">
-          {sesion ? (
+        <div className="flex shrink-0 items-center gap-3 text-sm">
+          {!hidratado ? (
+            <span className="text-xs text-slate-400">...</span>
+          ) : sesion ? (
             <>
-              <div className="hidden sm:flex flex-col items-end leading-tight">
-                <span className="font-semibold text-white">
+              <div className="hidden md:flex flex-col items-end leading-tight">
+                <span className="text-xs font-semibold text-white">
                   {sesion.nombre} {sesion.apellido}
                 </span>
-                <span className="text-xs text-sky-300">
+                <span className="text-[11px] text-sky-300">
                   {sesion.rol} · Legajo {sesion.legajo}
                 </span>
               </div>
@@ -142,6 +138,10 @@ export default function BarraNavegacion() {
                 Cerrar sesión
               </button>
             </>
+          ) : pathname === "/ingreso" ? (
+            <span className="rounded-md border border-slate-700 bg-slate-800/80 px-3 py-1 text-xs font-medium text-slate-300">
+              Sin sesión iniciada
+            </span>
           ) : (
             <Link
               href="/ingreso"

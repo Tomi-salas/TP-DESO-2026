@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { obtenerIdUsuarioActual } from "@/lib/acceso-api";
 import {
     bajaPreguntaApi,
     buscarPreguntasApi,
@@ -168,12 +169,7 @@ export default function GestionPreguntasPage() {
     }
 
     function obtenerIdUsuario(): number | null {
-        try {
-            const raw = window.localStorage.getItem("capitalhumano_usuario");
-            return raw ? JSON.parse(raw)?.idUsuario ?? null : null;
-        } catch {
-            return null;
-        }
+        return obtenerIdUsuarioActual();
     }
 
     async function guardarFormulario(e: React.FormEvent) {

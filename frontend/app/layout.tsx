@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import BarraNavegacion from "../components/BarraNavegacion";
+import ProtectorSesion from "../components/ProtectorSesion";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -31,7 +32,9 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col bg-slate-50 text-slate-900">
         <BarraNavegacion />
-        <main className="flex-1">{children}</main>
+        <main className="flex-1">
+          <ProtectorSesion>{children}</ProtectorSesion>
+        </main>
       </body>
     </html>
   );

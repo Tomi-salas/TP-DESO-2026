@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -27,7 +26,9 @@ interface CompetenciaAsignada {
 export default function PuestosPage() {
   const router = useRouter();
   const codigoInputRef = useRef<HTMLInputElement | null>(null);
-  const [sesion, setSesion] = useState<SesionUsuario | null>(null);
+  const [sesion, setSesion] = useState<SesionUsuario | null>(() =>
+    obtenerSesion()
+  );
 
   const [competenciasCatalogo, setCompetenciasCatalogo] = useState<
     CompetenciaCatalogoItem[]
@@ -66,7 +67,6 @@ export default function PuestosPage() {
 
   useEffect(() => {
     const sincronizar = () => setSesion(obtenerSesion());
-    sincronizar();
     window.addEventListener(EVENTO_SESION, sincronizar);
     window.addEventListener("storage", sincronizar);
     return () => {
@@ -119,7 +119,7 @@ export default function PuestosPage() {
   );
 
   useEffect(() => {
-    if (sesion?.rol !== "CANDIDATO") {
+    if (sesion?.rol === "CONSULTOR") {
       void Promise.resolve().then(() => {
         void cargarCatalogos();
         void cargarPuestos();
@@ -323,37 +323,8 @@ export default function PuestosPage() {
     await cargarPuestos();
   };
 
-  if (sesion?.rol === "CANDIDATO") {
-    const hrefCuestionario = sesion.legajo
-      ? `/cuestionario?legajo=${sesion.legajo}`
-      : "/cuestionario";
-    return (
-      <div className="mx-auto max-w-2xl px-6 py-12">
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-8 shadow-sm">
-          <h1 className="text-xl font-bold text-amber-950">
-            Acceso restringido a Consultores
-          </h1>
-          <p className="mt-2 text-sm text-amber-800">
-            Su sesión actual corresponde al perfil de Candidato. La gestión de
-            puestos y funciones está habilitada únicamente para Consultores.
-          </p>
-          <div className="mt-5 flex flex-wrap gap-3">
-            <Link
-              href={hrefCuestionario}
-              className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 transition-colors"
-            >
-              Ir a Realizar Cuestionario
-            </Link>
-            <Link
-              href="/ingreso"
-              className="rounded-lg border border-amber-300 bg-white px-4 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-100 transition-colors"
-            >
-              Cambiar de usuario
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
+  if (sesion?.rol !== "CONSULTOR") {
+    return null;
   }
 
   return (

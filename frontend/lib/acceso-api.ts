@@ -92,22 +92,53 @@ export async function autenticarCandidato(payload: {
   });
 }
 
+function esSesionValida(valor: unknown): valor is SesionUsuario {
+  if (!valor || typeof valor !== "object") return false;
+  const candidato = valor as Partial<SesionUsuario>;
+  return (
+    typeof candidato.idUsuario === "number" &&
+    (candidato.rol === "CONSULTOR" || candidato.rol === "CANDIDATO") &&
+    typeof candidato.nombre === "string" &&
+    typeof candidato.apellido === "string" &&
+    typeof candidato.legajo === "number"
+  );
+}
+
 export function obtenerSesion(): SesionUsuario | null {
   if (typeof window === "undefined") return null;
   try {
     const raw =
+      window.sessionStorage.getItem(CLAVE_SESION) ??
       window.localStorage.getItem(CLAVE_SESION) ??
       window.localStorage.getItem(CLAVE_SESION_LEGACY);
     if (!raw) return null;
-    return JSON.parse(raw) as SesionUsuario;
+    const parsed: unknown = JSON.parse(raw);
+    if (!esSesionValida(parsed)) {
+      limpiarAlmacenamientoSesion();
+      return null;
+    }
+    return parsed;
   } catch {
+    limpiarAlmacenamientoSesion();
     return null;
   }
+}
+
+export function obtenerIdUsuarioActual(): number | null {
+  return obtenerSesion()?.idUsuario ?? null;
+}
+
+function limpiarAlmacenamientoSesion(): void {
+  if (typeof window === "undefined") return;
+  window.sessionStorage.removeItem(CLAVE_SESION);
+  window.localStorage.removeItem(CLAVE_SESION);
+  window.localStorage.removeItem(CLAVE_SESION_LEGACY);
 }
 
 export function guardarSesion(sesion: SesionUsuario): void {
   if (typeof window === "undefined") return;
   const serializada = JSON.stringify(sesion);
+  window.sessionStorage.setItem(CLAVE_SESION, serializada);
   window.localStorage.setItem(CLAVE_SESION, serializada);
   window.localStorage.setItem(CLAVE_SESION_LEGACY, serializada);
   window.dispatchEvent(new Event(EVENTO_SESION));
@@ -115,7 +146,6 @@ export function guardarSesion(sesion: SesionUsuario): void {
 
 export function cerrarSesion(): void {
   if (typeof window === "undefined") return;
-  window.localStorage.removeItem(CLAVE_SESION);
-  window.localStorage.removeItem(CLAVE_SESION_LEGACY);
+  limpiarAlmacenamientoSesion();
   window.dispatchEvent(new Event(EVENTO_SESION));
 }
